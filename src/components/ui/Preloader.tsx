@@ -1,24 +1,14 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useLayoutEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { KapdaLogo } from './KapdaLogo';
 
-const INTRO_STORAGE_KEY = 'kapda_intro_seen';
-
-function hasSeenIntro(): boolean {
-  try {
-    return window.sessionStorage.getItem(INTRO_STORAGE_KEY) === '1';
-  } catch {
-    return false;
-  }
-}
-
 export const Preloader: React.FC = () => {
-  const [shouldShow, setShouldShow] = useState<boolean>(() => !hasSeenIntro());
+  const [shouldShow, setShouldShow] = useState(true);
   const curtainRef = useRef<HTMLDivElement | null>(null);
   const logoWrapRef = useRef<HTMLDivElement | null>(null);
   const captionRef = useRef<HTMLSpanElement | null>(null);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!shouldShow || !curtainRef.current || !logoWrapRef.current) return;
 
     const ctx = gsap.context(() => {
@@ -40,11 +30,6 @@ export const Preloader: React.FC = () => {
 
       const tl = gsap.timeline({
         onComplete: () => {
-          try {
-            window.sessionStorage.setItem(INTRO_STORAGE_KEY, '1');
-          } catch {
-            // Ignore restricted storage environments
-          }
           setShouldShow(false);
         },
       });
@@ -53,7 +38,7 @@ export const Preloader: React.FC = () => {
         strokeDashoffset: 0,
         duration: 0.9,
         ease: 'power2.inOut',
-        stagger: 0.06,
+        stagger: 0.12,
       });
 
       if (captionRef.current) {
@@ -65,16 +50,19 @@ export const Preloader: React.FC = () => {
             duration: 0.25,
             ease: 'power2.out',
           },
-          '-=0.25'
+          '-=0.3'
         );
       }
 
-      tl.to(curtainRef.current, {
-        yPercent: -100,
-        duration: 0.7,
-        ease: 'power4.inOut',
-        delay: 0.14,
-      });
+      tl.to(
+        curtainRef.current,
+        {
+          yPercent: -100,
+          duration: 0.75,
+          ease: 'power4.inOut',
+        },
+        '+=0.25'
+      );
     }, curtainRef);
 
     return () => ctx.revert();
@@ -90,7 +78,7 @@ export const Preloader: React.FC = () => {
       className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-white pointer-events-auto select-none"
     >
       <div ref={logoWrapRef} className="flex items-center justify-center">
-        <KapdaLogo size={64} className="text-[#111111]" />
+        <KapdaLogo size={72} className="text-[#111111]" />
       </div>
       <span
         ref={captionRef}
