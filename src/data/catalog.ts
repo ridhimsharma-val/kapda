@@ -14,6 +14,19 @@ export const COLLECTION_FILTERS: Array<{ id: 'ALL' | EditorialSeries; label: str
   { id: 'UTILITY SERIES', label: 'UTILITY SERIES' },
 ];
 
+export interface ColorwayOption {
+  name: string;
+  hex: string;
+  cssFilter: string;
+}
+
+export interface FabricSpecs {
+  gsm: string;
+  composition: string;
+  weave: string;
+  care: string;
+}
+
 export interface Product {
   id: string;
   name: string;
@@ -26,6 +39,8 @@ export interface Product {
   msrp: number;
   colorName: string;
   colorHex: string;
+  colorways: ColorwayOption[];
+  fabricSpecs: FabricSpecs;
   studioBg: string;
   sizes: string[];
   defaultSize: string;
@@ -81,6 +96,25 @@ export const CATALOG: Product[] = [
     msrp: 12400,
     colorName: 'Oatmeal Mélange',
     colorHex: '#CEC3B4',
+    colorways: [
+      { name: 'Oatmeal Mélange', hex: '#CEC3B4', cssFilter: 'none' },
+      {
+        name: 'Warm Espresso',
+        hex: '#5E4E43',
+        cssFilter: 'brightness(0.56) sepia(0.26) contrast(1.06)',
+      },
+      {
+        name: 'Ash Slate',
+        hex: '#9BA0A6',
+        cssFilter: 'grayscale(0.9) brightness(0.86) contrast(1.04)',
+      },
+    ],
+    fabricSpecs: {
+      gsm: '420 GSM Heavy Gauge',
+      composition: '100% Organic Long-Staple Cotton',
+      weave: '7-Gauge Looped Bouclé Knit',
+      care: 'Cold hand wash flat; dry away from direct sunlight',
+    },
     studioBg: '#faf7f3',
     sizes: ['S', 'M', 'L', 'XL'],
     defaultSize: 'M',
@@ -104,6 +138,25 @@ export const CATALOG: Product[] = [
     msrp: 17500,
     colorName: 'Deep Raw Indigo',
     colorHex: '#1D2939',
+    colorways: [
+      { name: 'Deep Raw Indigo', hex: '#1D2939', cssFilter: 'none' },
+      {
+        name: 'Washed Slate',
+        hex: '#4F5B69',
+        cssFilter: 'brightness(1.32) saturate(0.55) contrast(0.95)',
+      },
+      {
+        name: 'Sumi Ink',
+        hex: '#1E1E20',
+        cssFilter: 'grayscale(0.95) brightness(0.82) contrast(1.08)',
+      },
+    ],
+    fabricSpecs: {
+      gsm: '455 GSM (13.5 oz/yd²)',
+      composition: '100% Unsanforized Shuttle Cotton',
+      weave: '3×1 Right-Hand Red-Line Selvedge',
+      care: 'Cold soak inside out; hang dry in shade',
+    },
     studioBg: '#f4f6f9',
     sizes: ['S', 'M', 'L', 'XL'],
     defaultSize: 'M',
@@ -127,6 +180,25 @@ export const CATALOG: Product[] = [
     msrp: 27000,
     colorName: 'Warm Charcoal',
     colorHex: '#323336',
+    colorways: [
+      { name: 'Warm Charcoal', hex: '#323336', cssFilter: 'none' },
+      {
+        name: 'Loden Olive',
+        hex: '#464D3E',
+        cssFilter: 'sepia(0.28) hue-rotate(42deg) saturate(0.95) brightness(0.98)',
+      },
+      {
+        name: 'Deep Espresso',
+        hex: '#3C3028',
+        cssFilter: 'sepia(0.35) brightness(0.92) contrast(1.02)',
+      },
+    ],
+    fabricSpecs: {
+      gsm: '540 GSM Double-Faced',
+      composition: '85% Virgin Merino · 15% Recycled Cashmere',
+      weave: 'Hand-Split Diagonal Melton Twill',
+      care: 'Specialist dry clean only; steam lightly on reverse',
+    },
     studioBg: '#f7f7f8',
     sizes: ['S', 'M', 'L', 'XL'],
     defaultSize: 'M',
@@ -150,6 +222,25 @@ export const CATALOG: Product[] = [
     msrp: 7900,
     colorName: 'Unbleached Ecru',
     colorHex: '#E8DEC9',
+    colorways: [
+      { name: 'Unbleached Ecru', hex: '#E8DEC9', cssFilter: 'none' },
+      {
+        name: 'Mineral Chalk',
+        hex: '#E4E6E8',
+        cssFilter: 'grayscale(0.85) brightness(1.02)',
+      },
+      {
+        name: 'Muted Sand',
+        hex: '#CBB99F',
+        cssFilter: 'brightness(0.91) sepia(0.18) saturate(1.12)',
+      },
+    ],
+    fabricSpecs: {
+      gsm: '135 GSM Featherweight',
+      composition: '100% Hand-Spun Bengal Khadi Cotton',
+      weave: '120s Plain Pit-Loom Poplin',
+      care: 'Gentle cold wash with mild soap; steam damp',
+    },
     studioBg: '#faf8f4',
     sizes: ['S', 'M', 'L', 'XL'],
     defaultSize: 'M',
@@ -173,6 +264,25 @@ export const CATALOG: Product[] = [
     msrp: 13800,
     colorName: 'Obsidian Slate',
     colorHex: '#25272A',
+    colorways: [
+      { name: 'Obsidian Slate', hex: '#25272A', cssFilter: 'none' },
+      {
+        name: 'Midnight Navy',
+        hex: '#1F2838',
+        cssFilter: 'sepia(0.2) hue-rotate(175deg) saturate(1.35) brightness(0.98)',
+      },
+      {
+        name: 'Warm Taupe',
+        hex: '#6D655D',
+        cssFilter: 'brightness(1.48) sepia(0.16) contrast(0.92)',
+      },
+    ],
+    fabricSpecs: {
+      gsm: '280 GSM Breathable Suiting',
+      composition: '100% High-Twist Australian Merino Wool',
+      weave: 'Crisp Open-Pore Fresco Plain Weave',
+      care: 'Dry clean or air out after wear; low-heat press',
+    },
     studioBg: '#f5f6f8',
     sizes: ['S', 'M', 'L', 'XL'],
     defaultSize: 'M',
@@ -196,6 +306,25 @@ export const CATALOG: Product[] = [
     msrp: 10500,
     colorName: 'Terracotta Clay',
     colorHex: '#9C5443',
+    colorways: [
+      { name: 'Terracotta Clay', hex: '#9C5443', cssFilter: 'none' },
+      {
+        name: 'Umber Ochre',
+        hex: '#8C663E',
+        cssFilter: 'hue-rotate(24deg) saturate(0.88) brightness(0.98)',
+      },
+      {
+        name: 'Charred Fig',
+        hex: '#544042',
+        cssFilter: 'brightness(0.68) saturate(0.55) contrast(1.06)',
+      },
+    ],
+    fabricSpecs: {
+      gsm: '195 GSM Mid-Weight',
+      composition: '100% Long-Line Belgian Flax Linen',
+      weave: 'Enzyme-Softened Slub Plain Weave',
+      care: 'Cold machine gentle cycle; line dry to retain grain',
+    },
     studioBg: '#fbf6f4',
     sizes: ['S', 'M', 'L', 'XL'],
     defaultSize: 'M',
@@ -219,6 +348,25 @@ export const CATALOG: Product[] = [
     msrp: 9600,
     colorName: 'Sage Ash',
     colorHex: '#828C7E',
+    colorways: [
+      { name: 'Sage Ash', hex: '#828C7E', cssFilter: 'none' },
+      {
+        name: 'Faded Mineral',
+        hex: '#6F7780',
+        cssFilter: 'hue-rotate(85deg) saturate(0.75) brightness(0.95)',
+      },
+      {
+        name: 'Stone Grey',
+        hex: '#9A9A98',
+        cssFilter: 'grayscale(0.92) brightness(1.02)',
+      },
+    ],
+    fabricSpecs: {
+      gsm: '480 GSM Heavy Loopback',
+      composition: '100% Combed Organic Cotton Terry',
+      weave: '3-End Dry-Hand Loopback Jersey',
+      care: 'Cold wash with like tones; dry flat',
+    },
     studioBg: '#f5f7f5',
     sizes: ['S', 'M', 'L', 'XL'],
     defaultSize: 'M',

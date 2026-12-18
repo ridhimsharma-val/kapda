@@ -1,9 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { Check, Plus, X } from 'lucide-react';
-import { SIZE_GUIDE_DATA } from '../../data/catalog';
+import { ColorwayOption, SIZE_GUIDE_DATA } from '../../data/catalog';
 import { useStore } from '../../store/useStore';
 import { formatINR } from '../../utils/formatCurrency';
 import { KapdaLogo } from './KapdaLogo';
+
+type InfoTab = 'none' | 'size-guide' | 'fabric-care';
 
 export const QuickViewModal: React.FC = () => {
   const product = useStore((s) => s.selectedProduct);
@@ -13,16 +15,18 @@ export const QuickViewModal: React.FC = () => {
   const toggleBag = useStore((s) => s.toggleBag);
 
   const [selectedSize, setSelectedSize] = useState<string>('');
+  const [selectedColorway, setSelectedColorway] = useState<ColorwayOption | null>(null);
   const [added, setAdded] = useState(false);
-  const [showSizeGuide, setShowSizeGuide] = useState(false);
+  const [activeTab, setActiveTab] = useState<InfoTab>('none');
 
   const bagCount = bag.reduce((sum, item) => sum + item.quantity, 0);
 
   useEffect(() => {
     if (product) {
       setSelectedSize(product.defaultSize);
+      setSelectedColorway(product.colorways[0] ?? null);
       setAdded(false);
-      setShowSizeGuide(false);
+      setActiveTab('none');
     }
   }, [product]);
 
@@ -30,8 +34,8 @@ export const QuickViewModal: React.FC = () => {
     if (!product) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        if (showSizeGuide) {
-          setShowSizeGuide(false);
+        if (activeTab !== 'none') {
+          setActiveTab('none');
         } else {
           closeQuickView();
         }
@@ -39,7 +43,7 @@ export const QuickViewModal: React.FC = () => {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [product, showSizeGuide, closeQuickView]);
+  }, [product, activeTab, closeQuickView]);
 
   useEffect(() => {
     if (!added) return;
@@ -49,11 +53,16 @@ export const QuickViewModal: React.FC = () => {
 
   if (!product) return null;
 
+  const currentColorway = selectedColorway ?? product.colorways[0];
   const sizeGuide = SIZE_GUIDE_DATA[product.fitCategory];
 
   const handleAdd = () => {
-    addToBag(product, selectedSize || product.defaultSize);
+    addToBag(product, selectedSize || product.defaultSize, currentColorway);
     setAdded(true);
+  };
+
+  const toggleTab = (tab: Exclude<InfoTab, 'none'>) => {
+    setActiveTab((prev) => (prev === tab ? 'none' : tab));
   };
 
   return (
@@ -80,7 +89,7 @@ export const QuickViewModal: React.FC = () => {
         </button>
 
         {/* Left Pane: Soft neutral studio box (bg-[#f7f7f7]) with garment centered over subtle KAPDA watermark */}
-        <div className="relative flex min-h-[260px] sm:min-h-[340px] md:min-h-[460px] items-center justify-center overflow-hidden bg-[#f7f7f7] p-8 border-b md:border-b-0 md:border-r border-neutral-100">
+        <div className="relative flex min-h-[260px] sm:min-h-[340px] md:min-h-[480px] items-center justify-center overflow-hidden bg-[#f7f7f7] p-8 border-b md:border-b-0 md:border-r border-neutral-100">
           <span
             aria-hidden="true"
             className="font-watermark pointer-events-none absolute inset-0 flex items-center justify-center text-[74px] sm:text-[92px] tracking-[0.14em] text-neutral-900/[0.045] select-none"
@@ -95,13 +104,18 @@ export const QuickViewModal: React.FC = () => {
           <div className="relative z-10 flex items-center justify-center w-full max-w-[260px]">
             <img
               src={product.image}
-              alt={product.name}
+              alt={`${product.name} in ${currentColorway.name}`}
+              style={{ filter: currentColorway.cssFilter }}
               onError={(e) => {
                 e.currentTarget.src = product.fallbackImage;
               }}
-              className="max-h-[300px] md:max-h-[350px] w-auto object-contain drop-shadow-[0_20px_22px_rgba(0,0,0,0.14)] transition-transform duration-500 hover:scale-[1.03]"
+              className="max-h-[300px] md:max-h-[350px] w-auto object-contain drop-shadow-[0_20px_22px_rgba(0,0,0,0.14)] transition-[filter,transform] duration-500 hover:scale-[1.03]"
             />
           </div>
+
+          <span className="absolute bottom-4 left-5 right-5 text-center text-[10px] font-medium tracking-[0.2em] text-neutral-400 uppercase">
+            {currentColorway.name}
+          </span>
         </div>
 
         {/* Right Pane */}
@@ -130,29 +144,59 @@ export const QuickViewModal: React.FC = () => {
             </div>
 
             {/* 2-line description */}
-            <p className="mt-3 text-xs sm:text-[13px] leading-[1.55] text-neutral-500 line-clamp-2">
+            <p className="mt-2.5 text-xs sm:text-[13px] leading-[1.55] text-neutral-500 line-clamp-2">
               {product.description}
             </p>
 
-            {/* Color dot + uppercase color label */}
-            <div className="mt-4 flex items-center gap-2.5">
-              <span
-                className="h-3.5 w-3.5 rounded-full border border-black/15 shrink-0"
-                style={{ backgroundColor: product.colorHex }}
-                aria-hidden="true"
-              />
-              <span className="text-[11px] font-medium tracking-[0.18em] text-neutral-700 uppercase">
-                {product.colorName}
-              </span>
+            {/* Interactive Colorway Switcher */}
+            <div className="mt-4">
+              <div className="flex items-center gap-2.5">
+                <span className="text-[10px] font-semibold tracking-[0.2em] text-neutral-400 uppercase">
+                  Colour
+                </span>
+                <span
+                  data-testid="selected-colorway-label"
+                  className="text-[11px] font-medium tracking-[0.16em] text-neutral-800 uppercase"
+                >
+                  {currentColorway.name}
+                </span>
+              </div>
+
+              <div
+                className="mt-2.5 flex items-center gap-2.5"
+                role="radiogroup"
+                aria-label="Select colorway"
+              >
+                {product.colorways.map((cw) => {
+                  const isActive = currentColorway.name === cw.name;
+                  return (
+                    <button
+                      key={cw.name}
+                      type="button"
+                      role="radio"
+                      aria-checked={isActive}
+                      aria-label={`Select colorway ${cw.name}`}
+                      title={cw.name}
+                      onClick={() => setSelectedColorway(cw)}
+                      className={`h-6 w-6 rounded-full border border-black/15 transition-all cursor-pointer focus:outline-none ${
+                        isActive
+                          ? 'ring-2 ring-[#111111] ring-offset-2 scale-105'
+                          : 'opacity-75 hover:opacity-100 hover:scale-105'
+                      }`}
+                      style={{ backgroundColor: cw.hex }}
+                    />
+                  );
+                })}
+              </div>
             </div>
 
             {/* Size Selector: interactive pill buttons (S, M, L, XL) */}
-            <div className="mt-5">
+            <div className="mt-4">
               <span className="text-[10px] font-semibold tracking-[0.2em] text-neutral-400 uppercase">
                 Select Size
               </span>
 
-              <div className="mt-2.5 flex flex-wrap gap-2" role="radiogroup" aria-label="Select size">
+              <div className="mt-2 flex flex-wrap gap-2" role="radiogroup" aria-label="Select size">
                 {product.sizes.map((size) => {
                   const isSelected = selectedSize === size;
                   return (
@@ -175,11 +219,11 @@ export const QuickViewModal: React.FC = () => {
               </div>
             </div>
 
-            {/* Compact Size Chart toggled by SIZE GUIDE */}
-            {showSizeGuide && (
+            {/* Mutually Exclusive Info Tabs: Compact Size Guide OR Minimalist Fabric & Care Grid */}
+            {activeTab === 'size-guide' && (
               <div
                 data-testid="size-guide-panel"
-                className="mt-4 rounded-xl border border-neutral-200 bg-[#fafafa] p-3 text-left"
+                className="animate-editorial-reveal mt-3.5 rounded-xl border border-neutral-200 bg-[#fafafa] p-3 text-left"
               >
                 <p className="text-[10px] font-medium text-neutral-600">{sizeGuide.subtitle}</p>
                 <div className="mt-2 overflow-x-auto">
@@ -213,55 +257,114 @@ export const QuickViewModal: React.FC = () => {
                 </div>
               </div>
             )}
+
+            {activeTab === 'fabric-care' && (
+              <div
+                data-testid="fabric-care-panel"
+                className="animate-editorial-reveal mt-3.5 rounded-xl border border-neutral-200 bg-[#fafafa] p-3.5 text-left"
+              >
+                <dl className="grid grid-cols-2 gap-x-4 gap-y-2.5">
+                  <div>
+                    <dt className="text-[9px] font-semibold tracking-[0.2em] text-neutral-400 uppercase">
+                      Weight (GSM)
+                    </dt>
+                    <dd className="mt-0.5 text-[11px] font-medium text-[#111111]">
+                      {product.fabricSpecs.gsm}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-[9px] font-semibold tracking-[0.2em] text-neutral-400 uppercase">
+                      Composition
+                    </dt>
+                    <dd className="mt-0.5 text-[11px] font-medium text-[#111111]">
+                      {product.fabricSpecs.composition}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-[9px] font-semibold tracking-[0.2em] text-neutral-400 uppercase">
+                      Weave
+                    </dt>
+                    <dd className="mt-0.5 text-[11px] font-medium text-[#111111]">
+                      {product.fabricSpecs.weave}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-[9px] font-semibold tracking-[0.2em] text-neutral-400 uppercase">
+                      Care Instructions
+                    </dt>
+                    <dd className="mt-0.5 text-[11px] font-medium text-[#111111]">
+                      {product.fabricSpecs.care}
+                    </dd>
+                  </div>
+                </dl>
+              </div>
+            )}
           </div>
 
-          {/* Action Row: Solid black pill + ADD TO BAG (morphs to ✓ ADDED TO BAG for 1.5s) next to underlined SIZE GUIDE */}
-          <div className="mt-6 pt-4 border-t border-neutral-100 flex flex-col gap-2.5">
-            <div className="flex items-center justify-between gap-4">
-              <button
-                type="button"
-                data-testid="add-to-bag-button"
-                onClick={handleAdd}
-                className={`flex-1 inline-flex items-center justify-center gap-2 rounded-full px-5 py-3 text-[11px] font-semibold tracking-[0.2em] uppercase transition-all duration-300 focus:outline-none cursor-pointer ${
-                  added
-                    ? 'bg-emerald-950 text-white scale-[1.01] shadow-md'
-                    : 'bg-[#111111] text-white hover:bg-neutral-800 active:scale-[0.99]'
-                }`}
-              >
-                {added ? (
-                  <>
-                    <Check className="h-3.5 w-3.5 stroke-[2.5]" />
-                    <span>ADDED TO BAG</span>
-                  </>
-                ) : (
-                  <>
-                    <Plus className="h-3.5 w-3.5 stroke-[2.25]" />
-                    <span>ADD TO BAG</span>
-                  </>
-                )}
-              </button>
+          {/* Action Row: Solid black pill + ADD TO BAG next to underlined SIZE GUIDE and FABRIC & CARE toggles */}
+          <div className="mt-5 pt-4 border-t border-neutral-100 flex flex-col gap-2.5">
+            <button
+              type="button"
+              data-testid="add-to-bag-button"
+              onClick={handleAdd}
+              className={`w-full inline-flex items-center justify-center gap-2 rounded-full px-5 py-3 text-[11px] font-semibold tracking-[0.2em] uppercase transition-all duration-300 focus:outline-none cursor-pointer ${
+                added
+                  ? 'bg-emerald-950 text-white scale-[1.01] shadow-md'
+                  : 'bg-[#111111] text-white hover:bg-neutral-800 active:scale-[0.99]'
+              }`}
+            >
+              {added ? (
+                <>
+                  <Check className="h-3.5 w-3.5 stroke-[2.5]" />
+                  <span>ADDED TO BAG</span>
+                </>
+              ) : (
+                <>
+                  <Plus className="h-3.5 w-3.5 stroke-[2.25]" />
+                  <span>ADD TO BAG</span>
+                </>
+              )}
+            </button>
 
-              <button
-                type="button"
-                onClick={() => setShowSizeGuide((prev) => !prev)}
-                className="shrink-0 text-[10px] font-semibold tracking-[0.18em] text-neutral-700 uppercase underline underline-offset-4 transition-colors hover:text-[#111111] focus:outline-none cursor-pointer"
-              >
-                {showSizeGuide ? 'HIDE GUIDE' : 'SIZE GUIDE'}
-              </button>
+            <div className="flex items-center justify-between gap-3 pt-0.5">
+              <div className="flex items-center gap-4">
+                <button
+                  type="button"
+                  onClick={() => toggleTab('size-guide')}
+                  className={`text-[10px] font-semibold tracking-[0.18em] uppercase underline underline-offset-4 transition-colors focus:outline-none cursor-pointer ${
+                    activeTab === 'size-guide'
+                      ? 'text-[#111111]'
+                      : 'text-neutral-500 hover:text-[#111111]'
+                  }`}
+                >
+                  SIZE GUIDE
+                </button>
+                <button
+                  type="button"
+                  onClick={() => toggleTab('fabric-care')}
+                  className={`text-[10px] font-semibold tracking-[0.18em] uppercase underline underline-offset-4 transition-colors focus:outline-none cursor-pointer ${
+                    activeTab === 'fabric-care'
+                      ? 'text-[#111111]'
+                      : 'text-neutral-500 hover:text-[#111111]'
+                  }`}
+                >
+                  FABRIC &amp; CARE
+                </button>
+              </div>
+
+              {bagCount > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    closeQuickView();
+                    toggleBag(true);
+                  }}
+                  className="text-[10px] font-medium tracking-[0.16em] text-neutral-500 uppercase transition-colors hover:text-[#111111] cursor-pointer"
+                >
+                  Bag ({bagCount}) →
+                </button>
+              )}
             </div>
-
-            {bagCount > 0 && (
-              <button
-                type="button"
-                onClick={() => {
-                  closeQuickView();
-                  toggleBag(true);
-                }}
-                className="text-center text-[10px] font-medium tracking-[0.18em] text-neutral-500 uppercase transition-colors hover:text-[#111111] cursor-pointer"
-              >
-                View Bag ({bagCount} {bagCount === 1 ? 'piece' : 'pieces'}) →
-              </button>
-            )}
           </div>
         </div>
       </div>

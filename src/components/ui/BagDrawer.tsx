@@ -98,13 +98,14 @@ export const BagDrawer: React.FC = () => {
           ) : (
             <ul className="divide-y divide-neutral-100">
               {bag.map((item) => {
-                const key = `${item.product.id}-${item.size}`;
+                const key = `${item.product.id}-${item.size}-${item.colorway.name}`;
                 return (
                   <li key={key} className="flex gap-4 py-4">
                     <div className="flex h-20 w-16 shrink-0 items-center justify-center rounded-xl studio-surface p-1.5 border border-neutral-100">
                       <img
                         src={item.product.image}
-                        alt={item.product.name}
+                        alt={`${item.product.name} — ${item.colorway.name}`}
+                        style={{ filter: item.colorway.cssFilter }}
                         onError={(e) => {
                           e.currentTarget.src = item.product.fallbackImage;
                         }}
@@ -120,17 +121,19 @@ export const BagDrawer: React.FC = () => {
                           <div className="mt-1 flex items-center gap-2 text-xs text-neutral-500">
                             <span
                               className="inline-block h-2.5 w-2.5 rounded-full border border-black/15"
-                              style={{ backgroundColor: item.product.colorHex }}
+                              style={{ backgroundColor: item.colorway.hex }}
                             />
-                            <span>{item.product.colorName}</span>
+                            <span>{item.colorway.name}</span>
                             <span>·</span>
                             <span>Size {item.size}</span>
                           </div>
                         </div>
                         <button
                           type="button"
-                          onClick={() => removeFromBag(item.product.id, item.size)}
-                          aria-label={`Remove ${item.product.name}`}
+                          onClick={() =>
+                            removeFromBag(item.product.id, item.size, item.colorway.name)
+                          }
+                          aria-label={`Remove ${item.product.name} (${item.colorway.name})`}
                           className="text-neutral-400 hover:text-[#111111] transition-colors cursor-pointer"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
@@ -141,7 +144,9 @@ export const BagDrawer: React.FC = () => {
                         <div className="inline-flex items-center rounded-full border border-neutral-200 px-1.5 py-0.5">
                           <button
                             type="button"
-                            onClick={() => updateQuantity(item.product.id, item.size, -1)}
+                            onClick={() =>
+                              updateQuantity(item.product.id, item.size, -1, item.colorway.name)
+                            }
                             aria-label="Decrease quantity"
                             className="p-1 text-neutral-500 hover:text-[#111111] cursor-pointer"
                           >
@@ -152,7 +157,9 @@ export const BagDrawer: React.FC = () => {
                           </span>
                           <button
                             type="button"
-                            onClick={() => updateQuantity(item.product.id, item.size, 1)}
+                            onClick={() =>
+                              updateQuantity(item.product.id, item.size, 1, item.colorway.name)
+                            }
                             aria-label="Increase quantity"
                             className="p-1 text-neutral-500 hover:text-[#111111] cursor-pointer"
                           >

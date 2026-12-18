@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { CATALOG, Product } from '../data/catalog';
+import { CATALOG, ColorwayOption, Product } from '../data/catalog';
 
 export type CursorMode = 'default' | 'drag' | 'view';
 export type ViewMode = 'carousel' | 'grid';
@@ -7,6 +7,7 @@ export type ViewMode = 'carousel' | 'grid';
 export interface BagItem {
   product: Product;
   size: string;
+  colorway: ColorwayOption;
   quantity: number;
 }
 
@@ -26,9 +27,14 @@ interface StoreState {
   prevItem: () => void;
   openQuickView: (product: Product) => void;
   closeQuickView: () => void;
-  addToBag: (product: Product, size: string) => void;
-  removeFromBag: (productId: string, size?: string) => void;
-  updateQuantity: (productId: string, size: string, delta: number) => void;
+  addToBag: (product: Product, size: string, colorway?: ColorwayOption) => void;
+  removeFromBag: (productId: string, size?: string, colorwayName?: string) => void;
+  updateQuantity: (
+    productId: string,
+    size: string,
+    delta: number,
+    colorwayName?: string
+  ) => void;
   clearBag: () => void;
   toggleBag: (open?: boolean) => void;
   toggleMenu: (open?: boolean) => void;
@@ -41,6 +47,18 @@ const TOTAL_ITEMS = CATALOG.length;
 
 function normalizeIndex(index: number): number {
   return ((index % TOTAL_ITEMS) + TOTAL_ITEMS) % TOTAL_ITEMS;
+}
+
+function matchesBagItem(
+  item: BagItem,
+  productId: string,
+  size?: string,
+  colorwayName?: string
+): boolean {
+  if (item.product.id !== productId) return false;
+  if (size !== undefined && item.size !== size) return false;
+  if (colorwayName !== undefined && item.colorway.name !== colorwayName) return false;
+  return true;
 }
 
 export const useStore = create<StoreState>((set) => ({
@@ -66,18 +84,19 @@ export const useStore = create<StoreState>((set) => ({
 
   closeQuickView: () => set({ selectedProduct: null }),
 
-  addToBag: (product, size) =>
+  addToBag: (product, size, colorway) =>
     set((state) => {
-      const existing = state.bag.find(
-        (item) => item.product.id === product.id && item.size === size
+      const chosenColorway = colorway ?? product.colorways[0];
+      const existing = state.bag.find((item) =>
+        matchesBagItem(item, product.id, size, chosenColorway.name)
       );
       const nextBag = existing
         ? state.bag.map((item) =>
-            item.product.id === product.id && item.size === size
+            matchesBagItem(item, product.id, size, chosenColorway.name)
               ? { ...item, quantity: item.quantity + 1 }
               : item
           )
-        : [...state.bag, { product, size, quantity: 1 }];
+        : [...state.bag, { product, size, colorway: chosenColorway, quantity: 1 }];
 
       return {
         bag: nextBag,
@@ -85,20 +104,18 @@ export const useStore = create<StoreState>((set) => ({
       };
     }),
 
-  removeFromBag: (productId, size) =>
+  removeFromBag: (productId, size, colorwayName) =>
     set((state) => ({
-      bag: state.bag.filter((item) =>
-        size !== undefined
-          ? !(item.product.id === productId && item.size === size)
-          : item.product.id !== productId
+      bag: state.bag.filter(
+        (item) => !matchesBagItem(item, productId, size, colorwayName)
       ),
     })),
 
-  updateQuantity: (productId, size, delta) =>
+  updateQuantity: (productId, size, delta, colorwayName) =>
     set((state) => ({
       bag: state.bag
         .map((item) =>
-          item.product.id === productId && item.size === size
+          matchesBagItem(item, productId, size, colorwayName)
             ? { ...item, quantity: item.quantity + delta }
             : item
         )
