@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { Check, Minus, Plus, ShoppingBag, Trash2, X } from 'lucide-react';
+import React, { useEffect } from 'react';
+import { Minus, Plus, ShoppingBag, Trash2, X } from 'lucide-react';
 import { useStore } from '../../store/useStore';
 import { formatINR } from '../../utils/formatCurrency';
 import { KapdaLogo } from './KapdaLogo';
@@ -10,15 +10,10 @@ export const BagDrawer: React.FC = () => {
   const toggleBag = useStore((s) => s.toggleBag);
   const updateQuantity = useStore((s) => s.updateQuantity);
   const removeFromBag = useStore((s) => s.removeFromBag);
-  const clearBag = useStore((s) => s.clearBag);
-
-  const [checkedOut, setCheckedOut] = useState(false);
+  const openCheckout = useStore((s) => s.openCheckout);
 
   useEffect(() => {
-    if (!isBagOpen) {
-      setCheckedOut(false);
-      return;
-    }
+    if (!isBagOpen) return;
     const handleEsc = (e: KeyboardEvent) => {
       if (e.key === 'Escape') toggleBag(false);
     };
@@ -66,27 +61,7 @@ export const BagDrawer: React.FC = () => {
         </div>
 
         <div className="flex-1 overflow-y-auto py-4">
-          {checkedOut ? (
-            <div className="flex h-full flex-col items-center justify-center text-center px-4">
-              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-emerald-950 text-white">
-                <Check className="h-5 w-5" />
-              </div>
-              <p className="mt-4 text-base font-semibold text-[#111111]">
-                Atelier Reservation Placed
-              </p>
-              <p className="mt-2 text-xs leading-relaxed text-neutral-500">
-                Your curated Kapda pieces are reserved for dispatch with complimentary cotton
-                garment care bags.
-              </p>
-              <button
-                type="button"
-                onClick={() => toggleBag(false)}
-                className="mt-6 rounded-full bg-[#111111] px-6 py-2.5 text-[11px] font-semibold tracking-[0.2em] text-white uppercase cursor-pointer"
-              >
-                Return to Wardrobe
-              </button>
-            </div>
-          ) : bag.length === 0 ? (
+          {bag.length === 0 ? (
             <div className="flex h-full flex-col items-center justify-center text-center px-6">
               <ShoppingBag className="h-8 w-8 text-neutral-300 stroke-[1.5]" />
               <p className="mt-4 text-sm font-medium text-[#111111]">Your bag is empty</p>
@@ -179,7 +154,7 @@ export const BagDrawer: React.FC = () => {
           )}
         </div>
 
-        {bag.length > 0 && !checkedOut && (
+        {bag.length > 0 && (
           <div className="border-t border-neutral-100 pt-5">
             <div className="flex items-center justify-between text-sm">
               <span className="text-neutral-500">Estimated Subtotal</span>
@@ -192,13 +167,11 @@ export const BagDrawer: React.FC = () => {
             </p>
             <button
               type="button"
-              onClick={() => {
-                setCheckedOut(true);
-                clearBag();
-              }}
+              data-testid="proceed-to-checkout"
+              onClick={openCheckout}
               className="mt-4 w-full rounded-full bg-[#111111] py-3.5 text-xs font-semibold tracking-[0.22em] text-white uppercase transition-colors hover:bg-neutral-800 cursor-pointer"
             >
-              Proceed to Checkout
+              Checkout
             </button>
           </div>
         )}

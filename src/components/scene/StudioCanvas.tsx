@@ -41,7 +41,7 @@ export const StudioCanvas: React.FC<StudioCanvasProps> = ({ onProgressShift }) =
   const prevItem = useStore((s) => s.prevItem);
   const setCursorMode = useStore((s) => s.setCursorMode);
   const isOverlayOpen = useStore(
-    (s) => Boolean(s.selectedProduct) || s.isBagOpen || s.isMenuOpen
+    (s) => Boolean(s.selectedProduct) || s.isBagOpen || s.isMenuOpen || s.isCheckoutOpen
   );
 
   const stageRef = useRef<HTMLDivElement>(null);

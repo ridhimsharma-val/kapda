@@ -7,6 +7,7 @@ import { ProductFooter } from './components/ui/ProductFooter';
 import { CatalogGrid } from './components/ui/CatalogGrid';
 import { QuickViewModal } from './components/ui/QuickViewModal';
 import { BagDrawer } from './components/ui/BagDrawer';
+import { CheckoutModal } from './components/ui/CheckoutModal';
 import { MenuOverlay } from './components/ui/MenuOverlay';
 import { CustomCursor } from './components/ui/CustomCursor';
 import { StudioCanvas } from './components/scene/StudioCanvas';
@@ -14,6 +15,7 @@ import { StudioCanvas } from './components/scene/StudioCanvas';
 export function App() {
   const activeIndex = useStore((s) => s.activeIndex);
   const selectedProduct = useStore((s) => s.selectedProduct);
+  const isCheckoutOpen = useStore((s) => s.isCheckoutOpen);
   const viewMode = useStore((s) => s.viewMode);
   const watermarkTextRef = useRef<HTMLSpanElement | null>(null);
 
@@ -35,10 +37,10 @@ export function App() {
         isGrid ? 'min-h-dvh overflow-x-hidden' : 'h-dvh overflow-hidden'
       }`}
     >
-      {/* Studio Backdrop Layer (blurs smoothly behind Quick-View Modal) */}
+      {/* Studio Backdrop Layer (blurs smoothly behind Quick-View & Checkout Modals) */}
       <div
         className={`flex flex-1 flex-col justify-between min-h-0 transition-[filter,transform] duration-300 ease-out ${
-          selectedProduct ? 'blur-[6px] scale-[0.994]' : ''
+          selectedProduct || isCheckoutOpen ? 'blur-[6px] scale-[0.994]' : ''
         }`}
       >
         <Navbar />
@@ -76,6 +78,7 @@ export function App() {
 
       <QuickViewModal />
       <BagDrawer />
+      <CheckoutModal />
       <MenuOverlay />
       <CustomCursor />
     </div>

@@ -17,6 +17,7 @@ interface StoreState {
   bag: BagItem[];
   isBagOpen: boolean;
   isMenuOpen: boolean;
+  isCheckoutOpen: boolean;
   viewMode: ViewMode;
   activeCollection: string;
   bagPulseKey: number;
@@ -38,6 +39,8 @@ interface StoreState {
   clearBag: () => void;
   toggleBag: (open?: boolean) => void;
   toggleMenu: (open?: boolean) => void;
+  openCheckout: () => void;
+  closeCheckout: () => void;
   setViewMode: (mode: ViewMode) => void;
   setActiveCollection: (collection: string) => void;
   setCursorMode: (mode: CursorMode) => void;
@@ -67,6 +70,7 @@ export const useStore = create<StoreState>((set) => ({
   bag: [],
   isBagOpen: false,
   isMenuOpen: false,
+  isCheckoutOpen: false,
   viewMode: 'carousel',
   activeCollection: 'ALL',
   bagPulseKey: 0,
@@ -143,6 +147,16 @@ export const useStore = create<StoreState>((set) => ({
         cursorMode: nextOpen ? 'default' : state.cursorMode,
       };
     }),
+
+  openCheckout: () =>
+    set({
+      isBagOpen: false,
+      isMenuOpen: false,
+      isCheckoutOpen: true,
+      cursorMode: 'default',
+    }),
+
+  closeCheckout: () => set({ isCheckoutOpen: false }),
 
   setViewMode: (mode) => set({ viewMode: mode, cursorMode: 'default' }),
 

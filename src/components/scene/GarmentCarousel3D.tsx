@@ -37,7 +37,7 @@ export const GarmentCarousel3D: React.FC<GarmentCarousel3DProps> = ({
   const nextItem = useStore((s) => s.nextItem);
   const prevItem = useStore((s) => s.prevItem);
   const isOverlayOpen = useStore(
-    (s) => Boolean(s.selectedProduct) || s.isBagOpen || s.isMenuOpen
+    (s) => Boolean(s.selectedProduct) || s.isBagOpen || s.isMenuOpen || s.isCheckoutOpen
   );
   const totalCount = CATALOG.length;
 

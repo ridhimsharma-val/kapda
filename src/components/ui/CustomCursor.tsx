@@ -5,7 +5,7 @@ import { useStore } from '../../store/useStore';
 export const CustomCursor: React.FC = () => {
   const cursorMode = useStore((s) => s.cursorMode);
   const isOverlayOpen = useStore(
-    (s) => Boolean(s.selectedProduct) || s.isBagOpen || s.isMenuOpen
+    (s) => Boolean(s.selectedProduct) || s.isBagOpen || s.isMenuOpen || s.isCheckoutOpen
   );
 
   const cursorRef = useRef<HTMLDivElement | null>(null);

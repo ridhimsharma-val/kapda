@@ -105,7 +105,7 @@ export const GarmentMesh: React.FC<GarmentMeshProps> = ({
   const [hovered, setHovered] = useState(false);
 
   const isOverlayOpen = useStore(
-    (s) => Boolean(s.selectedProduct) || s.isBagOpen || s.isMenuOpen
+    (s) => Boolean(s.selectedProduct) || s.isBagOpen || s.isMenuOpen || s.isCheckoutOpen
   );
   const setActiveIndex = useStore((s) => s.setActiveIndex);
   const openQuickView = useStore((s) => s.openQuickView);
