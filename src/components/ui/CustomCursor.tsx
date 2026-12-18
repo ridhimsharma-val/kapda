@@ -1,12 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
-import { useStore } from '../../store/useStore';
+import { selectIsOverlayOpen, useStore } from '../../store/useStore';
 
 export const CustomCursor: React.FC = () => {
   const cursorMode = useStore((s) => s.cursorMode);
-  const isOverlayOpen = useStore(
-    (s) => Boolean(s.selectedProduct) || s.isBagOpen || s.isMenuOpen || s.isCheckoutOpen
-  );
+  const isOverlayOpen = useStore(selectIsOverlayOpen);
 
   const cursorRef = useRef<HTMLDivElement | null>(null);
   const [enabled, setEnabled] = useState(false);

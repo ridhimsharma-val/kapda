@@ -9,7 +9,7 @@ import {
   GARMENT_GRID_ROWS,
   GARMENT_MASKS,
 } from '../../data/garmentMasks';
-import { useStore } from '../../store/useStore';
+import { selectIsOverlayOpen, useStore } from '../../store/useStore';
 
 export interface CarouselMotionRef {
   progress: number;
@@ -104,9 +104,7 @@ export const GarmentMesh: React.FC<GarmentMeshProps> = ({
   const materialRef = useRef<THREE.MeshStandardMaterial>(null);
   const [hovered, setHovered] = useState(false);
 
-  const isOverlayOpen = useStore(
-    (s) => Boolean(s.selectedProduct) || s.isBagOpen || s.isMenuOpen || s.isCheckoutOpen
-  );
+  const isOverlayOpen = useStore(selectIsOverlayOpen);
   const setActiveIndex = useStore((s) => s.setActiveIndex);
   const openQuickView = useStore((s) => s.openQuickView);
   const setCursorMode = useStore((s) => s.setCursorMode);

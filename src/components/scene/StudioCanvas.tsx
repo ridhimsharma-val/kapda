@@ -5,7 +5,7 @@ import { Canvas, useThree } from '@react-three/fiber';
 import { ContactShadows, useTexture } from '@react-three/drei';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { CATALOG } from '../../data/catalog';
-import { useStore } from '../../store/useStore';
+import { selectIsOverlayOpen, useStore } from '../../store/useStore';
 import {
   GarmentCarousel3D,
   normalizeIndex,
@@ -40,9 +40,7 @@ export const StudioCanvas: React.FC<StudioCanvasProps> = ({ onProgressShift }) =
   const nextItem = useStore((s) => s.nextItem);
   const prevItem = useStore((s) => s.prevItem);
   const setCursorMode = useStore((s) => s.setCursorMode);
-  const isOverlayOpen = useStore(
-    (s) => Boolean(s.selectedProduct) || s.isBagOpen || s.isMenuOpen || s.isCheckoutOpen
-  );
+  const isOverlayOpen = useStore(selectIsOverlayOpen);
 
   const stageRef = useRef<HTMLDivElement>(null);
   const motionRef = useRef<CarouselMotionRef>({ progress: activeIndex });

@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef } from 'react';
 import gsap from 'gsap';
 import { useThree } from '@react-three/fiber';
 import { CATALOG } from '../../data/catalog';
-import { useStore } from '../../store/useStore';
+import { selectIsOverlayOpen, useStore } from '../../store/useStore';
 import { CarouselMotionRef, GarmentMesh } from './GarmentMesh';
 
 interface GarmentCarousel3DProps {
@@ -36,9 +36,7 @@ export const GarmentCarousel3D: React.FC<GarmentCarousel3DProps> = ({
   const activeIndex = useStore((s) => s.activeIndex);
   const nextItem = useStore((s) => s.nextItem);
   const prevItem = useStore((s) => s.prevItem);
-  const isOverlayOpen = useStore(
-    (s) => Boolean(s.selectedProduct) || s.isBagOpen || s.isMenuOpen || s.isCheckoutOpen
-  );
+  const isOverlayOpen = useStore(selectIsOverlayOpen);
   const totalCount = CATALOG.length;
 
   const wheelStateRef = useRef({

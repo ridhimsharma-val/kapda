@@ -1,52 +1,30 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, Plus, X } from 'lucide-react';
-import { ColorwayOption, SIZE_GUIDE_DATA } from '../../data/catalog';
+import { Bookmark, Check, Plus, X } from 'lucide-react';
+import { CATALOG, ColorwayOption, Product, SIZE_GUIDE_DATA } from '../../data/catalog';
 import { useStore } from '../../store/useStore';
 import { formatINR } from '../../utils/formatCurrency';
-import { playPop } from '../../utils/sound';
 import { KapdaLogo } from './KapdaLogo';
 
 type InfoTab = 'none' | 'size-guide' | 'fabric-care';
-type PreferredFit = 'TRUE TO SIZE' | 'BOXY' | 'OVERSIZED';
-
-const FIT_OPTIONS: PreferredFit[] = ['TRUE TO SIZE', 'BOXY', 'OVERSIZED'];
-
-function computeRecommendedSize(
-  heightCm: number,
-  weightKg: number,
-  preferredFit: PreferredFit
-): string {
-  const heightNorm = (heightCm - 155) / 40;
-  const weightNorm = (weightKg - 45) / 60;
-  const fitBias =
-    preferredFit === 'OVERSIZED' ? 0.9 : preferredFit === 'BOXY' ? 0.45 : 0;
-  const score = heightNorm * 1.4 + weightNorm * 2.1 + fitBias;
-
-  if (score < 1.05) return 'S';
-  if (score < 1.85) return 'M';
-  if (score < 2.65) return 'L';
-  return 'XL';
-}
 
 export const QuickViewModal: React.FC = () => {
   const product = useStore((s) => s.selectedProduct);
   const bag = useStore((s) => s.bag);
-  const isSoundEnabled = useStore((s) => s.isSoundEnabled);
+  const savedIds = useStore((s) => s.savedIds);
   const closeQuickView = useStore((s) => s.closeQuickView);
+  const openQuickView = useStore((s) => s.openQuickView);
+  const setActiveIndex = useStore((s) => s.setActiveIndex);
   const addToBag = useStore((s) => s.addToBag);
   const toggleBag = useStore((s) => s.toggleBag);
+  const toggleSaved = useStore((s) => s.toggleSaved);
 
   const [selectedSize, setSelectedSize] = useState<string>('');
   const [selectedColorway, setSelectedColorway] = useState<ColorwayOption | null>(null);
   const [added, setAdded] = useState(false);
   const [activeTab, setActiveTab] = useState<InfoTab>('none');
 
-  // Smart Fit Recommender state
-  const [heightCm, setHeightCm] = useState<number>(174);
-  const [weightKg, setWeightKg] = useState<number>(68);
-  const [preferredFit, setPreferredFit] = useState<PreferredFit>('TRUE TO SIZE');
-
-  // Fabric Macro Loupe state
+  // Fabric Macro Loupe & modal refs
+  const modalCardRef = useRef<HTMLDivElement | null>(null);
   const leftPaneRef = useRef<HTMLDivElement | null>(null);
   const garmentImgRef = useRef<HTMLImageElement | null>(null);
   const [hasHoveredLoupe, setHasHoveredLoupe] = useState(false);
@@ -70,10 +48,12 @@ export const QuickViewModal: React.FC = () => {
 
   const bagCount = bag.reduce((sum, item) => sum + item.quantity, 0);
 
-  const recommendedSize = useMemo(
-    () => computeRecommendedSize(heightCm, weightKg, preferredFit),
-    [heightCm, weightKg, preferredFit]
-  );
+  const pairedProducts = useMemo(() => {
+    if (!product) return [];
+    return product.pairedWith
+      .map((id) => CATALOG.find((item) => item.id === id))
+      .filter((item): item is Product => Boolean(item));
+  }, [product]);
 
   useEffect(() => {
     if (product) {
@@ -83,6 +63,7 @@ export const QuickViewModal: React.FC = () => {
       setActiveTab('none');
       setHasHoveredLoupe(false);
       setLoupeState((prev) => ({ ...prev, visible: false }));
+      modalCardRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
     }
   }, [product]);
 
@@ -111,10 +92,19 @@ export const QuickViewModal: React.FC = () => {
 
   const currentColorway = selectedColorway ?? product.colorways[0];
   const sizeGuide = SIZE_GUIDE_DATA[product.fitCategory];
+  const isSaved = savedIds.includes(product.id);
 
   const handleAdd = () => {
     addToBag(product, selectedSize || product.defaultSize, currentColorway);
     setAdded(true);
+  };
+
+  const handleSelectPaired = (paired: Product) => {
+    const pairedIdx = CATALOG.findIndex((item) => item.id === paired.id);
+    if (pairedIdx >= 0) {
+      setActiveIndex(pairedIdx);
+    }
+    openQuickView(paired);
   };
 
   const toggleTab = (tab: Exclude<InfoTab, 'none'>) => {
@@ -160,18 +150,45 @@ export const QuickViewModal: React.FC = () => {
       className="animate-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-white/60 backdrop-blur-md"
     >
       <div
+        ref={modalCardRef}
         onClick={(e) => e.stopPropagation()}
-        className="animate-modal-card relative w-full max-w-[780px] max-h-[92vh] overflow-y-auto rounded-2xl border border-neutral-200/80 bg-white shadow-2xl grid grid-cols-1 md:grid-cols-2"
+        className="animate-modal-card relative w-full max-w-[820px] max-h-[92vh] overflow-y-auto rounded-2xl border border-neutral-200/80 bg-white shadow-2xl grid grid-cols-1 md:grid-cols-2"
       >
-        {/* Top-right × close button */}
-        <button
-          type="button"
-          onClick={closeQuickView}
-          aria-label="Close product quick view"
-          className="absolute right-4 top-4 z-20 flex h-8 w-8 items-center justify-center rounded-full border border-neutral-200 bg-white/95 text-neutral-600 transition-all hover:border-[#111111] hover:text-[#111111] focus:outline-none cursor-pointer"
-        >
-          <X className="h-4 w-4 stroke-[1.75]" />
-        </button>
+        {/* Top-right Saved Bookmark + × Close Controls */}
+        <div className="absolute right-4 top-4 z-20 flex items-center gap-2">
+          <button
+            type="button"
+            data-testid="quick-view-save-button"
+            onClick={() => toggleSaved(product.id)}
+            aria-pressed={isSaved}
+            aria-label={
+              isSaved
+                ? `Remove ${product.name} from saved archive`
+                : `Save ${product.name} to archive`
+            }
+            title={isSaved ? 'Saved to archive' : 'Save piece'}
+            className={`flex h-8 w-8 items-center justify-center rounded-full border bg-white/95 transition-all focus:outline-none cursor-pointer ${
+              isSaved
+                ? 'border-[#111111]/30 text-[#111111]'
+                : 'border-neutral-200 text-neutral-600 hover:border-[#111111] hover:text-[#111111]'
+            }`}
+          >
+            <Bookmark
+              className={`h-3.5 w-3.5 stroke-[1.75] transition-colors ${
+                isSaved ? 'fill-[#111111] text-[#111111]' : ''
+              }`}
+            />
+          </button>
+
+          <button
+            type="button"
+            onClick={closeQuickView}
+            aria-label="Close product quick view"
+            className="flex h-8 w-8 items-center justify-center rounded-full border border-neutral-200 bg-white/95 text-neutral-600 transition-all hover:border-[#111111] hover:text-[#111111] focus:outline-none cursor-pointer"
+          >
+            <X className="h-4 w-4 stroke-[1.75]" />
+          </button>
+        </div>
 
         {/* Left Pane: Studio box with Fabric Macro Loupe on desktop hover */}
         <div
@@ -189,7 +206,10 @@ export const QuickViewModal: React.FC = () => {
             {product.id} / 07
           </span>
 
-          <div className="relative z-10 flex items-center justify-center w-full max-w-[260px]">
+          <div
+            key={product.id}
+            className="animate-editorial-reveal relative z-10 flex items-center justify-center w-full max-w-[260px]"
+          >
             <img
               ref={garmentImgRef}
               src={product.image}
@@ -253,9 +273,9 @@ export const QuickViewModal: React.FC = () => {
 
         {/* Right Pane */}
         <div className="flex flex-col justify-between bg-white p-6 sm:p-7">
-          <div>
+          <div key={product.id} className="animate-editorial-reveal">
             {/* Modal Header Brand Anchor + Uppercase fitTag */}
-            <div className="flex items-center gap-2 pr-8">
+            <div className="flex items-center gap-2 pr-20">
               <KapdaLogo size={15} className="text-[#111111] shrink-0" />
               <span className="text-neutral-300">·</span>
               <p className="text-[10px] font-semibold tracking-[0.24em] text-neutral-400 uppercase">
@@ -310,10 +330,7 @@ export const QuickViewModal: React.FC = () => {
                       aria-checked={isActive}
                       aria-label={`Select colorway ${cw.name}`}
                       title={cw.name}
-                      onClick={() => {
-                        if (isSoundEnabled) playPop();
-                        setSelectedColorway(cw);
-                      }}
+                      onClick={() => setSelectedColorway(cw)}
                       className={`h-6 w-6 rounded-full border border-black/15 transition-all cursor-pointer focus:outline-none ${
                         isActive
                           ? 'ring-2 ring-[#111111] ring-offset-2 scale-105'
@@ -341,10 +358,7 @@ export const QuickViewModal: React.FC = () => {
                       type="button"
                       role="radio"
                       aria-checked={isSelected}
-                      onClick={() => {
-                        if (isSoundEnabled) playPop();
-                        setSelectedSize(size);
-                      }}
+                      onClick={() => setSelectedSize(size)}
                       className={`min-w-[44px] rounded-full border px-4 py-1.5 text-xs font-medium tracking-[0.08em] transition-all cursor-pointer focus:outline-none ${
                         isSelected
                           ? 'border-[#111111] bg-[#111111] text-white'
@@ -358,101 +372,14 @@ export const QuickViewModal: React.FC = () => {
               </div>
             </div>
 
-            {/* Mutually Exclusive Info Tabs: Smart Fit Recommender + Size Guide OR Fabric & Care */}
+            {/* Mutually Exclusive Info Tabs: Compact Size Guide OR Minimalist Fabric & Care Grid */}
             {activeTab === 'size-guide' && (
               <div
                 data-testid="size-guide-panel"
-                className="animate-editorial-reveal mt-3.5 rounded-xl border border-neutral-200 bg-[#fafafa] p-3 text-left space-y-3"
+                className="animate-editorial-reveal mt-3.5 rounded-xl border border-neutral-200 bg-[#fafafa] p-3 text-left"
               >
-                {/* Compact FIND MY FIT Helper */}
-                <div
-                  data-testid="fit-recommender"
-                  className="rounded-lg border border-neutral-200/80 bg-white p-2.5"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="whitespace-nowrap text-[9px] font-semibold tracking-[0.18em] text-neutral-500 uppercase">
-                      Find My Fit
-                    </span>
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      <span
-                        data-testid="recommended-size-badge"
-                        className="whitespace-nowrap rounded-full bg-[#111111] px-2.5 py-0.5 text-[9px] font-semibold tracking-[0.12em] text-white uppercase tabular-nums"
-                      >
-                        RECOMMENDED: {recommendedSize}
-                      </span>
-                      <button
-                        type="button"
-                        data-testid="apply-recommended-size"
-                        onClick={() => {
-                          if (isSoundEnabled) playPop();
-                          setSelectedSize(recommendedSize);
-                        }}
-                        className="whitespace-nowrap rounded-full border border-neutral-300 bg-white px-2.5 py-0.5 text-[9px] font-semibold tracking-[0.12em] text-[#111111] uppercase transition-colors hover:border-[#111111] hover:bg-[#111111] hover:text-white cursor-pointer"
-                      >
-                        APPLY SIZE
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="mt-2.5 grid grid-cols-2 gap-3">
-                    <div>
-                      <div className="flex items-center justify-between text-[10px] tabular-nums">
-                        <span className="text-neutral-500">Height</span>
-                        <span className="font-semibold text-[#111111]">{heightCm} cm</span>
-                      </div>
-                      <input
-                        type="range"
-                        aria-label="Height in cm"
-                        min={155}
-                        max={195}
-                        value={heightCm}
-                        onChange={(e) => setHeightCm(Number(e.target.value))}
-                        className="mt-1 w-full accent-[#111111] cursor-pointer h-1.5"
-                      />
-                    </div>
-                    <div>
-                      <div className="flex items-center justify-between text-[10px] tabular-nums">
-                        <span className="text-neutral-500">Weight</span>
-                        <span className="font-semibold text-[#111111]">{weightKg} kg</span>
-                      </div>
-                      <input
-                        type="range"
-                        aria-label="Weight in kg"
-                        min={45}
-                        max={105}
-                        value={weightKg}
-                        onChange={(e) => setWeightKg(Number(e.target.value))}
-                        className="mt-1 w-full accent-[#111111] cursor-pointer h-1.5"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                    {FIT_OPTIONS.map((fit) => {
-                      const active = preferredFit === fit;
-                      return (
-                        <button
-                          key={fit}
-                          type="button"
-                          onClick={() => {
-                            if (isSoundEnabled) playPop();
-                            setPreferredFit(fit);
-                          }}
-                          className={`rounded-full border px-2.5 py-0.5 text-[9px] font-semibold tracking-[0.14em] uppercase transition-colors cursor-pointer ${
-                            active
-                              ? 'border-[#111111] bg-[#111111] text-white'
-                              : 'border-neutral-200 bg-white text-neutral-500 hover:border-[#111111] hover:text-[#111111]'
-                          }`}
-                        >
-                          {fit}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* Size Chart Table */}
-                <div className="overflow-x-auto">
+                <p className="text-[10px] font-medium text-neutral-600">{sizeGuide.subtitle}</p>
+                <div className="mt-2 overflow-x-auto">
                   <table className="w-full text-[11px] tabular-nums">
                     <thead>
                       <tr className="border-b border-neutral-200 text-neutral-400">
@@ -591,6 +518,49 @@ export const QuickViewModal: React.FC = () => {
                 </button>
               )}
             </div>
+
+            {/* Complete the Fit Paired Strip */}
+            {pairedProducts.length > 0 && (
+              <div
+                data-testid="complete-the-fit"
+                className="mt-1.5 pt-3 border-t border-neutral-100"
+              >
+                <p className="text-[9px] font-semibold tracking-[0.22em] text-neutral-400 uppercase">
+                  COMPLETE THE FIT
+                </p>
+                <div className="mt-2 grid grid-cols-2 gap-2">
+                  {pairedProducts.map((paired) => (
+                    <button
+                      key={paired.id}
+                      type="button"
+                      data-testid={`paired-item-${paired.id}`}
+                      onClick={() => handleSelectPaired(paired)}
+                      title={`${paired.name} · ${formatINR(paired.price)}`}
+                      className="group flex items-center gap-2.5 rounded-xl border border-neutral-200/80 bg-[#fafafa] p-1.5 pr-2.5 text-left transition-all hover:border-[#111111] hover:bg-white focus:outline-none cursor-pointer"
+                    >
+                      <div className="flex h-11 w-9 shrink-0 items-center justify-center rounded-lg bg-[#f3f3f3] p-1 border border-neutral-200/50">
+                        <img
+                          src={paired.image}
+                          alt={paired.name}
+                          onError={(e) => {
+                            e.currentTarget.src = paired.fallbackImage;
+                          }}
+                          className="h-full w-auto object-contain transition-transform duration-300 group-hover:scale-105"
+                        />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-[11px] font-semibold text-[#111111] leading-tight truncate">
+                          {paired.name}
+                        </p>
+                        <p className="mt-0.5 text-[10px] font-medium text-neutral-500 tabular-nums">
+                          {formatINR(paired.price)}
+                        </p>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </div>

@@ -1,6 +1,6 @@
 import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
 import { CATALOG, ColorwayOption, Product } from '../data/catalog';
-import { playPop, playTick, unlockAudio } from '../utils/sound';
 
 export type CursorMode = 'default' | 'drag' | 'view';
 export type ViewMode = 'carousel' | 'grid';
@@ -12,14 +12,15 @@ export interface BagItem {
   quantity: number;
 }
 
-interface StoreState {
+export interface StoreState {
   activeIndex: number;
   selectedProduct: Product | null;
   bag: BagItem[];
+  savedIds: string[];
   isBagOpen: boolean;
+  isSavedOpen: boolean;
   isMenuOpen: boolean;
   isCheckoutOpen: boolean;
-  isSoundEnabled: boolean;
   viewMode: ViewMode;
   activeCollection: string;
   bagPulseKey: number;
@@ -39,15 +40,20 @@ interface StoreState {
     colorwayName?: string
   ) => void;
   clearBag: () => void;
+  toggleSaved: (productId: string) => void;
+  moveSavedToBag: (productId: string, size?: string) => void;
   toggleBag: (open?: boolean) => void;
+  toggleSavedDrawer: (open?: boolean) => void;
   toggleMenu: (open?: boolean) => void;
   openCheckout: () => void;
   closeCheckout: () => void;
-  toggleSound: () => void;
   setViewMode: (mode: ViewMode) => void;
   setActiveCollection: (collection: string) => void;
   setCursorMode: (mode: CursorMode) => void;
 }
+
+export const selectIsOverlayOpen = (s: StoreState): boolean =>
+  Boolean(s.selectedProduct) || s.isBagOpen || s.isSavedOpen || s.isMenuOpen || s.isCheckoutOpen;
 
 const TOTAL_ITEMS = CATALOG.length;
 
@@ -67,125 +73,199 @@ function matchesBagItem(
   return true;
 }
 
-export const useStore = create<StoreState>((set, get) => ({
-  activeIndex: 0,
-  selectedProduct: null,
-  bag: [],
-  isBagOpen: false,
-  isMenuOpen: false,
-  isCheckoutOpen: false,
-  isSoundEnabled: false,
-  viewMode: 'carousel',
-  activeCollection: 'ALL',
-  bagPulseKey: 0,
-  cursorMode: 'default',
+function upsertBagItem(
+  bag: BagItem[],
+  product: Product,
+  size: string,
+  colorway?: ColorwayOption
+): BagItem[] {
+  const chosenColorway = colorway ?? product.colorways[0];
+  const existing = bag.find((item) =>
+    matchesBagItem(item, product.id, size, chosenColorway.name)
+  );
+  if (existing) {
+    return bag.map((item) =>
+      matchesBagItem(item, product.id, size, chosenColorway.name)
+        ? { ...item, quantity: item.quantity + 1 }
+        : item
+    );
+  }
+  return [...bag, { product, size, colorway: chosenColorway, quantity: 1 }];
+}
 
-  setActiveIndex: (index) => {
-    const next = normalizeIndex(index);
-    if (next !== get().activeIndex && get().isSoundEnabled) {
-      playTick();
-    }
-    set({ activeIndex: next });
-  },
-
-  nextItem: () => {
-    if (get().isSoundEnabled) playTick();
-    set((state) => ({ activeIndex: normalizeIndex(state.activeIndex + 1) }));
-  },
-
-  prevItem: () => {
-    if (get().isSoundEnabled) playTick();
-    set((state) => ({ activeIndex: normalizeIndex(state.activeIndex - 1) }));
-  },
-
-  openQuickView: (product) => set({ selectedProduct: product, cursorMode: 'default' }),
-
-  closeQuickView: () => set({ selectedProduct: null }),
-
-  addToBag: (product, size, colorway) => {
-    if (get().isSoundEnabled) playPop();
-    set((state) => {
-      const chosenColorway = colorway ?? product.colorways[0];
-      const existing = state.bag.find((item) =>
-        matchesBagItem(item, product.id, size, chosenColorway.name)
-      );
-      const nextBag = existing
-        ? state.bag.map((item) =>
-            matchesBagItem(item, product.id, size, chosenColorway.name)
-              ? { ...item, quantity: item.quantity + 1 }
-              : item
-          )
-        : [...state.bag, { product, size, colorway: chosenColorway, quantity: 1 }];
-
-      return {
-        bag: nextBag,
-        bagPulseKey: state.bagPulseKey + 1,
-      };
-    });
-  },
-
-  removeFromBag: (productId, size, colorwayName) =>
-    set((state) => ({
-      bag: state.bag.filter(
-        (item) => !matchesBagItem(item, productId, size, colorwayName)
-      ),
-    })),
-
-  updateQuantity: (productId, size, delta, colorwayName) =>
-    set((state) => ({
-      bag: state.bag
-        .map((item) =>
-          matchesBagItem(item, productId, size, colorwayName)
-            ? { ...item, quantity: item.quantity + delta }
-            : item
-        )
-        .filter((item) => item.quantity > 0),
-    })),
-
-  clearBag: () => set({ bag: [] }),
-
-  toggleBag: (open) =>
-    set((state) => {
-      const nextOpen = typeof open === 'boolean' ? open : !state.isBagOpen;
-      return {
-        isBagOpen: nextOpen,
-        isMenuOpen: nextOpen ? false : state.isMenuOpen,
-        cursorMode: nextOpen ? 'default' : state.cursorMode,
-      };
-    }),
-
-  toggleMenu: (open) =>
-    set((state) => {
-      const nextOpen = typeof open === 'boolean' ? open : !state.isMenuOpen;
-      return {
-        isMenuOpen: nextOpen,
-        isBagOpen: nextOpen ? false : state.isBagOpen,
-        cursorMode: nextOpen ? 'default' : state.cursorMode,
-      };
-    }),
-
-  openCheckout: () =>
-    set({
+export const useStore = create<StoreState>()(
+  persist(
+    (set) => ({
+      activeIndex: 0,
+      selectedProduct: null,
+      bag: [],
+      savedIds: [],
       isBagOpen: false,
+      isSavedOpen: false,
       isMenuOpen: false,
-      isCheckoutOpen: true,
+      isCheckoutOpen: false,
+      viewMode: 'carousel',
+      activeCollection: 'ALL',
+      bagPulseKey: 0,
       cursorMode: 'default',
+
+      setActiveIndex: (index) => set({ activeIndex: normalizeIndex(index) }),
+
+      nextItem: () =>
+        set((state) => ({ activeIndex: normalizeIndex(state.activeIndex + 1) })),
+
+      prevItem: () =>
+        set((state) => ({ activeIndex: normalizeIndex(state.activeIndex - 1) })),
+
+      openQuickView: (product) =>
+        set({
+          selectedProduct: product,
+          isBagOpen: false,
+          isSavedOpen: false,
+          cursorMode: 'default',
+        }),
+
+      closeQuickView: () => set({ selectedProduct: null }),
+
+      addToBag: (product, size, colorway) =>
+        set((state) => ({
+          bag: upsertBagItem(state.bag, product, size, colorway),
+          bagPulseKey: state.bagPulseKey + 1,
+        })),
+
+      removeFromBag: (productId, size, colorwayName) =>
+        set((state) => ({
+          bag: state.bag.filter(
+            (item) => !matchesBagItem(item, productId, size, colorwayName)
+          ),
+        })),
+
+      updateQuantity: (productId, size, delta, colorwayName) =>
+        set((state) => ({
+          bag: state.bag
+            .map((item) =>
+              matchesBagItem(item, productId, size, colorwayName)
+                ? { ...item, quantity: item.quantity + delta }
+                : item
+            )
+            .filter((item) => item.quantity > 0),
+        })),
+
+      clearBag: () => set({ bag: [] }),
+
+      toggleSaved: (productId) =>
+        set((state) => {
+          const exists = state.savedIds.includes(productId);
+          return {
+            savedIds: exists
+              ? state.savedIds.filter((id) => id !== productId)
+              : [...state.savedIds, productId],
+          };
+        }),
+
+      moveSavedToBag: (productId, size) => {
+        const product = CATALOG.find((p) => p.id === productId);
+        if (!product) return;
+        set((state) => ({
+          bag: upsertBagItem(
+            state.bag,
+            product,
+            size || product.defaultSize,
+            product.colorways[0]
+          ),
+          savedIds: state.savedIds.filter((id) => id !== productId),
+          bagPulseKey: state.bagPulseKey + 1,
+        }));
+      },
+
+      toggleBag: (open) =>
+        set((state) => {
+          const nextOpen = typeof open === 'boolean' ? open : !state.isBagOpen;
+          return {
+            isBagOpen: nextOpen,
+            isSavedOpen: false,
+            isMenuOpen: nextOpen ? false : state.isMenuOpen,
+            cursorMode: nextOpen ? 'default' : state.cursorMode,
+          };
+        }),
+
+      toggleSavedDrawer: (open) =>
+        set((state) => {
+          const nextOpen = typeof open === 'boolean' ? open : !state.isSavedOpen;
+          return {
+            isSavedOpen: nextOpen,
+            isBagOpen: false,
+            isMenuOpen: nextOpen ? false : state.isMenuOpen,
+            cursorMode: nextOpen ? 'default' : state.cursorMode,
+          };
+        }),
+
+      toggleMenu: (open) =>
+        set((state) => {
+          const nextOpen = typeof open === 'boolean' ? open : !state.isMenuOpen;
+          return {
+            isMenuOpen: nextOpen,
+            isBagOpen: nextOpen ? false : state.isBagOpen,
+            isSavedOpen: nextOpen ? false : state.isSavedOpen,
+            cursorMode: nextOpen ? 'default' : state.cursorMode,
+          };
+        }),
+
+      openCheckout: () =>
+        set({
+          isBagOpen: false,
+          isSavedOpen: false,
+          isMenuOpen: false,
+          isCheckoutOpen: true,
+          cursorMode: 'default',
+        }),
+
+      closeCheckout: () => set({ isCheckoutOpen: false }),
+
+      setViewMode: (mode) => set({ viewMode: mode, cursorMode: 'default' }),
+
+      setActiveCollection: (collection) => set({ activeCollection: collection }),
+
+      setCursorMode: (mode) => set({ cursorMode: mode }),
     }),
-
-  closeCheckout: () => set({ isCheckoutOpen: false }),
-
-  toggleSound: () => {
-    const next = !get().isSoundEnabled;
-    if (next) {
-      unlockAudio();
-      playTick();
+    {
+      name: 'kapda-storage',
+      partialize: (state) => ({
+        bag: state.bag,
+        savedIds: state.savedIds,
+      }),
+      merge: (persistedState, currentState) => {
+        const persisted = (persistedState ?? {}) as Partial<
+          Pick<StoreState, 'bag' | 'savedIds'>
+        >;
+        const savedIds = Array.isArray(persisted.savedIds)
+          ? Array.from(
+              new Set(persisted.savedIds.filter((id): id is string => typeof id === 'string'))
+            )
+          : currentState.savedIds;
+        const bag = Array.isArray(persisted.bag)
+          ? persisted.bag
+              .filter(
+                (item): item is BagItem =>
+                  Boolean(
+                    item &&
+                      item.product &&
+                      typeof item.product.id === 'string' &&
+                      typeof item.quantity === 'number' &&
+                      item.quantity > 0
+                  )
+              )
+              .map((item) => {
+                const freshProduct = CATALOG.find((p) => p.id === item.product.id);
+                return freshProduct ? { ...item, product: freshProduct } : item;
+              })
+          : currentState.bag;
+        return {
+          ...currentState,
+          bag,
+          savedIds,
+        };
+      },
     }
-    set({ isSoundEnabled: next });
-  },
-
-  setViewMode: (mode) => set({ viewMode: mode, cursorMode: 'default' }),
-
-  setActiveCollection: (collection) => set({ activeCollection: collection }),
-
-  setCursorMode: (mode) => set({ cursorMode: mode }),
-}));
+  )
+);

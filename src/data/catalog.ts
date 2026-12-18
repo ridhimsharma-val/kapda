@@ -49,6 +49,7 @@ export interface Product {
   fallbackImage: string;
   materialWeight: string;
   origin: string;
+  pairedWith: string[];
 }
 
 function createGarmentPlaceholderSvg(
@@ -123,6 +124,7 @@ export const CATALOG: Product[] = [
     fallbackImage: createGarmentPlaceholderSvg('crewneck', '#CEC3B4', '01 · KNITWEAR'),
     materialWeight: '420 GSM Organic Bouclé',
     origin: 'Knit in Tiruppur, India',
+    pairedWith: ['05', '02'],
   },
   {
     id: '02',
@@ -165,6 +167,7 @@ export const CATALOG: Product[] = [
     fallbackImage: createGarmentPlaceholderSvg('jacket', '#1D2939', '02 · DENIM'),
     materialWeight: '13.5 oz Shuttle-Loomed Selvedge',
     origin: 'Woven in Ahmedabad, India',
+    pairedWith: ['04', '05'],
   },
   {
     id: '03',
@@ -207,6 +210,7 @@ export const CATALOG: Product[] = [
     fallbackImage: createGarmentPlaceholderSvg('trench', '#323336', '03 · OUTERWEAR'),
     materialWeight: '540 GSM Double-Faced Merino',
     origin: 'Tailored in Bengaluru, India',
+    pairedWith: ['01', '05'],
   },
   {
     id: '04',
@@ -249,6 +253,7 @@ export const CATALOG: Product[] = [
     fallbackImage: createGarmentPlaceholderSvg('shirt', '#E8DEC9', '04 · SHIRTING'),
     materialWeight: '135 GSM Hand-Spun Khadi',
     origin: 'Loomed in Murshidabad, India',
+    pairedWith: ['05', '03'],
   },
   {
     id: '05',
@@ -291,6 +296,7 @@ export const CATALOG: Product[] = [
     fallbackImage: createGarmentPlaceholderSvg('trouser', '#25272A', '05 · TAILORING'),
     materialWeight: '280 GSM High-Twist Wool',
     origin: 'Tailored in Mumbai, India',
+    pairedWith: ['04', '01'],
   },
   {
     id: '06',
@@ -333,6 +339,7 @@ export const CATALOG: Product[] = [
     fallbackImage: createGarmentPlaceholderSvg('tunic', '#9C5443', '06 · LINEN'),
     materialWeight: '195 GSM Mineral-Dyed Flax',
     origin: 'Crafted in Jaipur, India',
+    pairedWith: ['05', '03'],
   },
   {
     id: '07',
@@ -375,6 +382,7 @@ export const CATALOG: Product[] = [
     fallbackImage: createGarmentPlaceholderSvg('hoodie', '#828C7E', '07 · JERSEY'),
     materialWeight: '480 GSM Organic Loopback',
     origin: 'Knit in Tiruppur, India',
+    pairedWith: ['05', '02'],
   },
 ];
 
