@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, Plus, X } from 'lucide-react';
 import { ColorwayOption, SIZE_GUIDE_DATA } from '../../data/catalog';
 import { useStore } from '../../store/useStore';
@@ -7,6 +7,26 @@ import { playPop } from '../../utils/sound';
 import { KapdaLogo } from './KapdaLogo';
 
 type InfoTab = 'none' | 'size-guide' | 'fabric-care';
+type PreferredFit = 'TRUE TO SIZE' | 'BOXY' | 'OVERSIZED';
+
+const FIT_OPTIONS: PreferredFit[] = ['TRUE TO SIZE', 'BOXY', 'OVERSIZED'];
+
+function computeRecommendedSize(
+  heightCm: number,
+  weightKg: number,
+  preferredFit: PreferredFit
+): string {
+  const heightNorm = (heightCm - 155) / 40;
+  const weightNorm = (weightKg - 45) / 60;
+  const fitBias =
+    preferredFit === 'OVERSIZED' ? 0.9 : preferredFit === 'BOXY' ? 0.45 : 0;
+  const score = heightNorm * 1.4 + weightNorm * 2.1 + fitBias;
+
+  if (score < 1.05) return 'S';
+  if (score < 1.85) return 'M';
+  if (score < 2.65) return 'L';
+  return 'XL';
+}
 
 export const QuickViewModal: React.FC = () => {
   const product = useStore((s) => s.selectedProduct);
@@ -21,7 +41,39 @@ export const QuickViewModal: React.FC = () => {
   const [added, setAdded] = useState(false);
   const [activeTab, setActiveTab] = useState<InfoTab>('none');
 
+  // Smart Fit Recommender state
+  const [heightCm, setHeightCm] = useState<number>(174);
+  const [weightKg, setWeightKg] = useState<number>(68);
+  const [preferredFit, setPreferredFit] = useState<PreferredFit>('TRUE TO SIZE');
+
+  // Fabric Macro Loupe state
+  const leftPaneRef = useRef<HTMLDivElement | null>(null);
+  const garmentImgRef = useRef<HTMLImageElement | null>(null);
+  const [hasHoveredLoupe, setHasHoveredLoupe] = useState(false);
+  const [loupeState, setLoupeState] = useState<{
+    visible: boolean;
+    paneX: number;
+    paneY: number;
+    imgRelX: number;
+    imgRelY: number;
+    imgW: number;
+    imgH: number;
+  }>({
+    visible: false,
+    paneX: 0,
+    paneY: 0,
+    imgRelX: 0,
+    imgRelY: 0,
+    imgW: 0,
+    imgH: 0,
+  });
+
   const bagCount = bag.reduce((sum, item) => sum + item.quantity, 0);
+
+  const recommendedSize = useMemo(
+    () => computeRecommendedSize(heightCm, weightKg, preferredFit),
+    [heightCm, weightKg, preferredFit]
+  );
 
   useEffect(() => {
     if (product) {
@@ -29,6 +81,8 @@ export const QuickViewModal: React.FC = () => {
       setSelectedColorway(product.colorways[0] ?? null);
       setAdded(false);
       setActiveTab('none');
+      setHasHoveredLoupe(false);
+      setLoupeState((prev) => ({ ...prev, visible: false }));
     }
   }, [product]);
 
@@ -67,6 +121,35 @@ export const QuickViewModal: React.FC = () => {
     setActiveTab((prev) => (prev === tab ? 'none' : tab));
   };
 
+  const handleImagePointerMove = (e: React.PointerEvent<HTMLImageElement>) => {
+    if (e.pointerType === 'touch') return;
+    const pane = leftPaneRef.current;
+    const img = garmentImgRef.current;
+    if (!pane || !img) return;
+
+    const paneBox = pane.getBoundingClientRect();
+    const imgBox = img.getBoundingClientRect();
+    if (imgBox.width <= 0 || imgBox.height <= 0) return;
+
+    setHasHoveredLoupe(true);
+    setLoupeState({
+      visible: true,
+      paneX: e.clientX - paneBox.left,
+      paneY: e.clientY - paneBox.top,
+      imgRelX: e.clientX - imgBox.left,
+      imgRelY: e.clientY - imgBox.top,
+      imgW: imgBox.width,
+      imgH: imgBox.height,
+    });
+  };
+
+  const handleImagePointerLeave = () => {
+    setLoupeState((prev) => ({ ...prev, visible: false }));
+  };
+
+  const LOUPE_SIZE = 120;
+  const LOUPE_ZOOM = 2.2;
+
   return (
     <div
       role="dialog"
@@ -90,8 +173,11 @@ export const QuickViewModal: React.FC = () => {
           <X className="h-4 w-4 stroke-[1.75]" />
         </button>
 
-        {/* Left Pane: Soft neutral studio box (bg-[#f7f7f7]) with garment centered over subtle KAPDA watermark */}
-        <div className="relative flex min-h-[260px] sm:min-h-[340px] md:min-h-[480px] items-center justify-center overflow-hidden bg-[#f7f7f7] p-8 border-b md:border-b-0 md:border-r border-neutral-100">
+        {/* Left Pane: Studio box with Fabric Macro Loupe on desktop hover */}
+        <div
+          ref={leftPaneRef}
+          className="relative flex min-h-[260px] sm:min-h-[340px] md:min-h-[480px] items-center justify-center overflow-hidden bg-[#f7f7f7] p-8 border-b md:border-b-0 md:border-r border-neutral-100"
+        >
           <span
             aria-hidden="true"
             className="font-watermark pointer-events-none absolute inset-0 flex items-center justify-center text-[74px] sm:text-[92px] tracking-[0.14em] text-neutral-900/[0.045] select-none"
@@ -105,19 +191,64 @@ export const QuickViewModal: React.FC = () => {
 
           <div className="relative z-10 flex items-center justify-center w-full max-w-[260px]">
             <img
+              ref={garmentImgRef}
               src={product.image}
               alt={`${product.name} in ${currentColorway.name}`}
               style={{ filter: currentColorway.cssFilter }}
+              onPointerEnter={handleImagePointerMove}
+              onPointerMove={handleImagePointerMove}
+              onPointerLeave={handleImagePointerLeave}
               onError={(e) => {
                 e.currentTarget.src = product.fallbackImage;
               }}
-              className="max-h-[300px] md:max-h-[350px] w-auto object-contain drop-shadow-[0_20px_22px_rgba(0,0,0,0.14)] transition-[filter,transform] duration-500 hover:scale-[1.03]"
+              className="max-h-[300px] md:max-h-[350px] w-auto object-contain drop-shadow-[0_20px_22px_rgba(0,0,0,0.14)] transition-[filter] duration-300 md:cursor-crosshair"
             />
           </div>
 
-          <span className="absolute bottom-4 left-5 right-5 text-center text-[10px] font-medium tracking-[0.2em] text-neutral-400 uppercase">
-            {currentColorway.name}
-          </span>
+          {/* 2.2x Circular Fabric Macro Loupe (Desktop) */}
+          {loupeState.visible && (
+            <div
+              data-testid="fabric-loupe"
+              aria-hidden="true"
+              style={{
+                width: LOUPE_SIZE,
+                height: LOUPE_SIZE,
+                left: loupeState.paneX - LOUPE_SIZE / 2,
+                top: loupeState.paneY - LOUPE_SIZE / 2,
+              }}
+              className="pointer-events-none absolute z-30 hidden md:block overflow-hidden rounded-full border border-[#111111]/85 bg-[#f7f7f7] shadow-lg"
+            >
+              <img
+                src={product.image}
+                alt=""
+                style={{
+                  width: loupeState.imgW * LOUPE_ZOOM,
+                  height: loupeState.imgH * LOUPE_ZOOM,
+                  maxWidth: 'none',
+                  maxHeight: 'none',
+                  filter: currentColorway.cssFilter,
+                  transform: `translate3d(${LOUPE_SIZE / 2 - loupeState.imgRelX * LOUPE_ZOOM}px, ${
+                    LOUPE_SIZE / 2 - loupeState.imgRelY * LOUPE_ZOOM
+                  }px, 0)`,
+                }}
+                className="block select-none"
+              />
+              <span className="pointer-events-none absolute inset-0 rounded-full ring-1 ring-inset ring-white/40" />
+            </div>
+          )}
+
+          {/* Bottom colorway label & subtle hover loupe hint */}
+          <div className="pointer-events-none absolute bottom-4 left-5 right-5 flex items-center justify-between gap-2 text-[9px] sm:text-[10px] font-medium tracking-[0.18em] text-neutral-400 uppercase">
+            <span>{currentColorway.name}</span>
+            <span
+              data-testid="loupe-hint"
+              className={`hidden md:inline transition-opacity duration-300 ${
+                hasHoveredLoupe || loupeState.visible ? 'opacity-0' : 'opacity-100'
+              }`}
+            >
+              HOVER TO INSPECT FABRIC
+            </span>
+          </div>
         </div>
 
         {/* Right Pane */}
@@ -165,7 +296,7 @@ export const QuickViewModal: React.FC = () => {
               </div>
 
               <div
-                className="mt-2.5 flex items-center gap-2.5"
+                className="mt-2 flex items-center gap-2.5"
                 role="radiogroup"
                 aria-label="Select colorway"
               >
@@ -227,14 +358,101 @@ export const QuickViewModal: React.FC = () => {
               </div>
             </div>
 
-            {/* Mutually Exclusive Info Tabs: Compact Size Guide OR Minimalist Fabric & Care Grid */}
+            {/* Mutually Exclusive Info Tabs: Smart Fit Recommender + Size Guide OR Fabric & Care */}
             {activeTab === 'size-guide' && (
               <div
                 data-testid="size-guide-panel"
-                className="animate-editorial-reveal mt-3.5 rounded-xl border border-neutral-200 bg-[#fafafa] p-3 text-left"
+                className="animate-editorial-reveal mt-3.5 rounded-xl border border-neutral-200 bg-[#fafafa] p-3 text-left space-y-3"
               >
-                <p className="text-[10px] font-medium text-neutral-600">{sizeGuide.subtitle}</p>
-                <div className="mt-2 overflow-x-auto">
+                {/* Compact FIND MY FIT Helper */}
+                <div
+                  data-testid="fit-recommender"
+                  className="rounded-lg border border-neutral-200/80 bg-white p-2.5"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="whitespace-nowrap text-[9px] font-semibold tracking-[0.18em] text-neutral-500 uppercase">
+                      Find My Fit
+                    </span>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <span
+                        data-testid="recommended-size-badge"
+                        className="whitespace-nowrap rounded-full bg-[#111111] px-2.5 py-0.5 text-[9px] font-semibold tracking-[0.12em] text-white uppercase tabular-nums"
+                      >
+                        RECOMMENDED: {recommendedSize}
+                      </span>
+                      <button
+                        type="button"
+                        data-testid="apply-recommended-size"
+                        onClick={() => {
+                          if (isSoundEnabled) playPop();
+                          setSelectedSize(recommendedSize);
+                        }}
+                        className="whitespace-nowrap rounded-full border border-neutral-300 bg-white px-2.5 py-0.5 text-[9px] font-semibold tracking-[0.12em] text-[#111111] uppercase transition-colors hover:border-[#111111] hover:bg-[#111111] hover:text-white cursor-pointer"
+                      >
+                        APPLY SIZE
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="mt-2.5 grid grid-cols-2 gap-3">
+                    <div>
+                      <div className="flex items-center justify-between text-[10px] tabular-nums">
+                        <span className="text-neutral-500">Height</span>
+                        <span className="font-semibold text-[#111111]">{heightCm} cm</span>
+                      </div>
+                      <input
+                        type="range"
+                        aria-label="Height in cm"
+                        min={155}
+                        max={195}
+                        value={heightCm}
+                        onChange={(e) => setHeightCm(Number(e.target.value))}
+                        className="mt-1 w-full accent-[#111111] cursor-pointer h-1.5"
+                      />
+                    </div>
+                    <div>
+                      <div className="flex items-center justify-between text-[10px] tabular-nums">
+                        <span className="text-neutral-500">Weight</span>
+                        <span className="font-semibold text-[#111111]">{weightKg} kg</span>
+                      </div>
+                      <input
+                        type="range"
+                        aria-label="Weight in kg"
+                        min={45}
+                        max={105}
+                        value={weightKg}
+                        onChange={(e) => setWeightKg(Number(e.target.value))}
+                        className="mt-1 w-full accent-[#111111] cursor-pointer h-1.5"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                    {FIT_OPTIONS.map((fit) => {
+                      const active = preferredFit === fit;
+                      return (
+                        <button
+                          key={fit}
+                          type="button"
+                          onClick={() => {
+                            if (isSoundEnabled) playPop();
+                            setPreferredFit(fit);
+                          }}
+                          className={`rounded-full border px-2.5 py-0.5 text-[9px] font-semibold tracking-[0.14em] uppercase transition-colors cursor-pointer ${
+                            active
+                              ? 'border-[#111111] bg-[#111111] text-white'
+                              : 'border-neutral-200 bg-white text-neutral-500 hover:border-[#111111] hover:text-[#111111]'
+                          }`}
+                        >
+                          {fit}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Size Chart Table */}
+                <div className="overflow-x-auto">
                   <table className="w-full text-[11px] tabular-nums">
                     <thead>
                       <tr className="border-b border-neutral-200 text-neutral-400">
