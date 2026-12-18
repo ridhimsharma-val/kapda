@@ -13,7 +13,7 @@ export const Navbar: React.FC = () => {
   const bagCount = bag.reduce((sum, item) => sum + item.quantity, 0);
 
   return (
-    <header className="relative z-30 w-full bg-white/95 backdrop-blur-md border-b border-neutral-100">
+    <header className="relative z-30 w-full bg-white/65 backdrop-blur-md border-b border-neutral-900/[0.06] transition-colors duration-700">
       <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between px-5 sm:px-8 lg:px-12">
         {/* Left: Geometric Devanagari क mark + KAPDA wordmark */}
         <button

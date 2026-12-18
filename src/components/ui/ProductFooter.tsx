@@ -39,7 +39,7 @@ export const ProductFooter: React.FC = () => {
       </div>
 
       {/* Synced Bottom Info Row */}
-      <div className="w-full border-t border-neutral-100 bg-white/92 backdrop-blur-md">
+      <div className="w-full border-t border-neutral-900/[0.06] bg-white/65 backdrop-blur-md transition-colors duration-700">
         <div className="mx-auto flex max-w-[1440px] flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-8 sm:py-5 lg:px-12">
           {/* Left: Large thin index (01-07), uppercase collection label, 2-line description crossfading on change */}
           <div

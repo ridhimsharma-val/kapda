@@ -1,6 +1,8 @@
 import { create } from 'zustand';
 import { CATALOG, Product } from '../data/catalog';
 
+export type CursorMode = 'default' | 'drag' | 'view';
+
 export interface BagItem {
   product: Product;
   size: string;
@@ -14,6 +16,7 @@ interface StoreState {
   isBagOpen: boolean;
   isMenuOpen: boolean;
   bagPulseKey: number;
+  cursorMode: CursorMode;
 
   setActiveIndex: (index: number) => void;
   nextItem: () => void;
@@ -26,6 +29,7 @@ interface StoreState {
   clearBag: () => void;
   toggleBag: (open?: boolean) => void;
   toggleMenu: (open?: boolean) => void;
+  setCursorMode: (mode: CursorMode) => void;
 }
 
 const TOTAL_ITEMS = CATALOG.length;
@@ -41,6 +45,7 @@ export const useStore = create<StoreState>((set) => ({
   isBagOpen: false,
   isMenuOpen: false,
   bagPulseKey: 0,
+  cursorMode: 'default',
 
   setActiveIndex: (index) => set({ activeIndex: normalizeIndex(index) }),
 
@@ -50,7 +55,7 @@ export const useStore = create<StoreState>((set) => ({
   prevItem: () =>
     set((state) => ({ activeIndex: normalizeIndex(state.activeIndex - 1) })),
 
-  openQuickView: (product) => set({ selectedProduct: product }),
+  openQuickView: (product) => set({ selectedProduct: product, cursorMode: 'default' }),
 
   closeQuickView: () => set({ selectedProduct: null }),
 
@@ -101,6 +106,7 @@ export const useStore = create<StoreState>((set) => ({
       return {
         isBagOpen: nextOpen,
         isMenuOpen: nextOpen ? false : state.isMenuOpen,
+        cursorMode: nextOpen ? 'default' : state.cursorMode,
       };
     }),
 
@@ -110,6 +116,9 @@ export const useStore = create<StoreState>((set) => ({
       return {
         isMenuOpen: nextOpen,
         isBagOpen: nextOpen ? false : state.isBagOpen,
+        cursorMode: nextOpen ? 'default' : state.cursorMode,
       };
     }),
+
+  setCursorMode: (mode) => set({ cursorMode: mode }),
 }));

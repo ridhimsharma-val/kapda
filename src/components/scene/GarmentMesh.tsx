@@ -109,6 +109,7 @@ export const GarmentMesh: React.FC<GarmentMeshProps> = ({
   );
   const setActiveIndex = useStore((s) => s.setActiveIndex);
   const openQuickView = useStore((s) => s.openQuickView);
+  const setCursorMode = useStore((s) => s.setCursorMode);
 
   const texture = useTexture(product.image);
   useMemo(() => {
@@ -197,11 +198,18 @@ export const GarmentMesh: React.FC<GarmentMeshProps> = ({
           if (isOverlayOpen) return;
           e.stopPropagation();
           setHovered(true);
-          document.body.style.cursor = 'pointer';
+          const currentOffset = wrappedSlotDelta(index, motionRef.current.progress, totalCount);
+          setCursorMode(Math.abs(currentOffset) < 0.45 ? 'view' : 'drag');
+        }}
+        onPointerMove={(e) => {
+          if (isOverlayOpen) return;
+          e.stopPropagation();
+          const currentOffset = wrappedSlotDelta(index, motionRef.current.progress, totalCount);
+          setCursorMode(Math.abs(currentOffset) < 0.45 ? 'view' : 'drag');
         }}
         onPointerOut={() => {
           setHovered(false);
-          document.body.style.cursor = '';
+          if (!isOverlayOpen) setCursorMode('drag');
         }}
         onClick={(e) => {
           if (isOverlayOpen) return;

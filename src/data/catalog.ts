@@ -11,6 +11,7 @@ export interface Product {
   msrp: number;
   colorName: string;
   colorHex: string;
+  studioBg: string;
   sizes: string[];
   defaultSize: string;
   fitCategory: FitCategory;
@@ -64,6 +65,7 @@ export const CATALOG: Product[] = [
     msrp: 12400,
     colorName: 'Oatmeal Mélange',
     colorHex: '#CEC3B4',
+    studioBg: '#faf7f3',
     sizes: ['S', 'M', 'L', 'XL'],
     defaultSize: 'M',
     fitCategory: 'tops',
@@ -85,6 +87,7 @@ export const CATALOG: Product[] = [
     msrp: 17500,
     colorName: 'Deep Raw Indigo',
     colorHex: '#1D2939',
+    studioBg: '#f4f6f9',
     sizes: ['S', 'M', 'L', 'XL'],
     defaultSize: 'M',
     fitCategory: 'tops',
@@ -106,6 +109,7 @@ export const CATALOG: Product[] = [
     msrp: 27000,
     colorName: 'Warm Charcoal',
     colorHex: '#323336',
+    studioBg: '#f7f7f8',
     sizes: ['S', 'M', 'L', 'XL'],
     defaultSize: 'M',
     fitCategory: 'tops',
@@ -127,6 +131,7 @@ export const CATALOG: Product[] = [
     msrp: 7900,
     colorName: 'Unbleached Ecru',
     colorHex: '#E8DEC9',
+    studioBg: '#faf8f4',
     sizes: ['S', 'M', 'L', 'XL'],
     defaultSize: 'M',
     fitCategory: 'tops',
@@ -148,6 +153,7 @@ export const CATALOG: Product[] = [
     msrp: 13800,
     colorName: 'Obsidian Slate',
     colorHex: '#25272A',
+    studioBg: '#f5f6f8',
     sizes: ['S', 'M', 'L', 'XL'],
     defaultSize: 'M',
     fitCategory: 'trousers',
@@ -169,6 +175,7 @@ export const CATALOG: Product[] = [
     msrp: 10500,
     colorName: 'Terracotta Clay',
     colorHex: '#9C5443',
+    studioBg: '#fbf6f4',
     sizes: ['S', 'M', 'L', 'XL'],
     defaultSize: 'M',
     fitCategory: 'tops',
@@ -190,6 +197,7 @@ export const CATALOG: Product[] = [
     msrp: 9600,
     colorName: 'Sage Ash',
     colorHex: '#828C7E',
+    studioBg: '#f5f7f5',
     sizes: ['S', 'M', 'L', 'XL'],
     defaultSize: 'M',
     fitCategory: 'tops',

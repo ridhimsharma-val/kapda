@@ -39,6 +39,7 @@ export const StudioCanvas: React.FC<StudioCanvasProps> = ({ onProgressShift }) =
   const setActiveIndex = useStore((s) => s.setActiveIndex);
   const nextItem = useStore((s) => s.nextItem);
   const prevItem = useStore((s) => s.prevItem);
+  const setCursorMode = useStore((s) => s.setCursorMode);
   const isOverlayOpen = useStore(
     (s) => Boolean(s.selectedProduct) || s.isBagOpen || s.isMenuOpen
   );
@@ -48,7 +49,6 @@ export const StudioCanvas: React.FC<StudioCanvasProps> = ({ onProgressShift }) =
   const tweenRef = useRef<gsap.core.Tween | null>(null);
   const isDraggingRef = useRef(false);
   const wasDragTimestampRef = useRef(0);
-  const wheelLockRef = useRef(0);
 
   const dragStateRef = useRef({
     startX: 0,
@@ -64,9 +64,14 @@ export const StudioCanvas: React.FC<StudioCanvasProps> = ({ onProgressShift }) =
   useEffect(() => {
     return () => {
       tweenRef.current?.kill();
-      document.body.style.cursor = '';
     };
   }, []);
+
+  const handlePointerEnterStage = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (isOverlayOpen || e.pointerType === 'touch') return;
+    if ((e.target as HTMLElement).closest('button')) return;
+    setCursorMode('drag');
+  };
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (isOverlayOpen) return;
@@ -91,7 +96,7 @@ export const StudioCanvas: React.FC<StudioCanvasProps> = ({ onProgressShift }) =
     const dxTotal = e.clientX - ds.startX;
     if (!ds.moved && Math.abs(dxTotal) > 6) {
       ds.moved = true;
-      if (stageRef.current) stageRef.current.style.cursor = 'grabbing';
+      if (e.pointerType !== 'touch') setCursorMode('drag');
       try {
         e.currentTarget.setPointerCapture(e.pointerId);
       } catch {
@@ -120,11 +125,13 @@ export const StudioCanvas: React.FC<StudioCanvasProps> = ({ onProgressShift }) =
     }
   };
 
-  const finishDrag = (e?: React.PointerEvent<HTMLDivElement>) => {
+  const finishDrag = (e?: React.PointerEvent<HTMLDivElement>, leftStage = false) => {
+    if (leftStage) {
+      setCursorMode('default');
+    }
     if (!isDraggingRef.current) return;
     isDraggingRef.current = false;
     const ds = dragStateRef.current;
-    if (stageRef.current) stageRef.current.style.cursor = '';
     if (e && e.currentTarget.hasPointerCapture?.(e.pointerId)) {
       try {
         e.currentTarget.releasePointerCapture(e.pointerId);
@@ -153,37 +160,21 @@ export const StudioCanvas: React.FC<StudioCanvasProps> = ({ onProgressShift }) =
     }
   };
 
-  const handleWheel = (e: React.WheelEvent<HTMLDivElement>) => {
-    if (isOverlayOpen) return;
-    const dominantDelta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
-    if (Math.abs(dominantDelta) < 12) return;
-
-    const now = performance.now();
-    if (now - wheelLockRef.current < 320) return;
-    wheelLockRef.current = now;
-
-    if (dominantDelta > 0) {
-      nextItem();
-    } else {
-      prevItem();
-    }
-  };
-
   return (
     <div
       ref={stageRef}
+      onPointerEnter={handlePointerEnterStage}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
-      onPointerUp={finishDrag}
-      onPointerCancel={finishDrag}
-      onPointerLeave={finishDrag}
-      onWheel={handleWheel}
+      onPointerUp={(e) => finishDrag(e, false)}
+      onPointerCancel={(e) => finishDrag(e, true)}
+      onPointerLeave={(e) => finishDrag(e, true)}
       data-testid="garment-carousel-stage"
-      className="relative z-10 w-full flex-1 min-h-[300px] sm:min-h-[420px] select-none touch-none"
+      className="relative z-10 w-full flex-1 min-h-[300px] sm:min-h-[420px] select-none touch-none md:cursor-none"
     >
       <Canvas
         dpr={[1, 2]}
-        camera={{ fov: 34, near: 0.1, far: 40, position: [0, 0.16, 9.0] }}
+        camera={{ fov: 34, near: 0.1, far: 40, position: [0, 0.14, 8.75] }}
         gl={{
           antialias: true,
           alpha: true,
@@ -225,6 +216,8 @@ export const StudioCanvas: React.FC<StudioCanvasProps> = ({ onProgressShift }) =
       <button
         type="button"
         onClick={prevItem}
+        onMouseEnter={() => setCursorMode('default')}
+        onMouseLeave={() => setCursorMode('drag')}
         aria-label="Previous piece"
         className="hidden sm:flex absolute left-4 lg:left-10 top-1/2 -translate-y-1/2 z-20 h-10 w-10 items-center justify-center rounded-full border border-neutral-200/80 bg-white/80 text-neutral-700 backdrop-blur-sm transition-all hover:border-neutral-950 hover:text-neutral-950 hover:scale-105 cursor-pointer"
       >
@@ -234,6 +227,8 @@ export const StudioCanvas: React.FC<StudioCanvasProps> = ({ onProgressShift }) =
       <button
         type="button"
         onClick={nextItem}
+        onMouseEnter={() => setCursorMode('default')}
+        onMouseLeave={() => setCursorMode('drag')}
         aria-label="Next piece"
         className="hidden sm:flex absolute right-4 lg:right-10 top-1/2 -translate-y-1/2 z-20 h-10 w-10 items-center justify-center rounded-full border border-neutral-200/80 bg-white/80 text-neutral-700 backdrop-blur-sm transition-all hover:border-neutral-950 hover:text-neutral-950 hover:scale-105 cursor-pointer"
       >

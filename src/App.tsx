@@ -1,4 +1,5 @@
 import { useCallback, useRef } from 'react';
+import { CATALOG } from './data/catalog';
 import { useStore } from './store/useStore';
 import { Navbar } from './components/ui/Navbar';
 import { HeroHeader } from './components/ui/HeroHeader';
@@ -6,11 +7,15 @@ import { ProductFooter } from './components/ui/ProductFooter';
 import { QuickViewModal } from './components/ui/QuickViewModal';
 import { BagDrawer } from './components/ui/BagDrawer';
 import { MenuDrawer } from './components/ui/MenuDrawer';
+import { CustomCursor } from './components/ui/CustomCursor';
 import { StudioCanvas } from './components/scene/StudioCanvas';
 
 export function App() {
+  const activeIndex = useStore((s) => s.activeIndex);
   const selectedProduct = useStore((s) => s.selectedProduct);
   const watermarkTextRef = useRef<HTMLSpanElement | null>(null);
+
+  const activeProduct = CATALOG[activeIndex];
 
   const handleProgressShift = useCallback((progress: number) => {
     if (!watermarkTextRef.current) return;
@@ -19,7 +24,12 @@ export function App() {
   }, []);
 
   return (
-    <div className="relative flex min-h-dvh h-dvh flex-col justify-between overflow-hidden bg-white text-[#111111]">
+    <div
+      data-testid="studio-shell"
+      data-studio-bg={activeProduct.studioBg}
+      style={{ backgroundColor: activeProduct.studioBg }}
+      className="relative flex min-h-dvh h-dvh flex-col justify-between overflow-hidden text-[#111111] transition-colors duration-700 ease-in-out"
+    >
       {/* Studio Backdrop Layer (blurs smoothly behind Quick-View Modal) */}
       <div
         className={`flex flex-1 flex-col justify-between min-h-0 transition-[filter,transform] duration-300 ease-out ${
@@ -54,6 +64,7 @@ export function App() {
       <QuickViewModal />
       <BagDrawer />
       <MenuDrawer />
+      <CustomCursor />
     </div>
   );
 }
