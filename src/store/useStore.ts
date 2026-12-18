@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { CATALOG, ColorwayOption, Product } from '../data/catalog';
+import { playPop, playTick, unlockAudio } from '../utils/sound';
 
 export type CursorMode = 'default' | 'drag' | 'view';
 export type ViewMode = 'carousel' | 'grid';
@@ -18,6 +19,7 @@ interface StoreState {
   isBagOpen: boolean;
   isMenuOpen: boolean;
   isCheckoutOpen: boolean;
+  isSoundEnabled: boolean;
   viewMode: ViewMode;
   activeCollection: string;
   bagPulseKey: number;
@@ -41,6 +43,7 @@ interface StoreState {
   toggleMenu: (open?: boolean) => void;
   openCheckout: () => void;
   closeCheckout: () => void;
+  toggleSound: () => void;
   setViewMode: (mode: ViewMode) => void;
   setActiveCollection: (collection: string) => void;
   setCursorMode: (mode: CursorMode) => void;
@@ -64,31 +67,43 @@ function matchesBagItem(
   return true;
 }
 
-export const useStore = create<StoreState>((set) => ({
+export const useStore = create<StoreState>((set, get) => ({
   activeIndex: 0,
   selectedProduct: null,
   bag: [],
   isBagOpen: false,
   isMenuOpen: false,
   isCheckoutOpen: false,
+  isSoundEnabled: false,
   viewMode: 'carousel',
   activeCollection: 'ALL',
   bagPulseKey: 0,
   cursorMode: 'default',
 
-  setActiveIndex: (index) => set({ activeIndex: normalizeIndex(index) }),
+  setActiveIndex: (index) => {
+    const next = normalizeIndex(index);
+    if (next !== get().activeIndex && get().isSoundEnabled) {
+      playTick();
+    }
+    set({ activeIndex: next });
+  },
 
-  nextItem: () =>
-    set((state) => ({ activeIndex: normalizeIndex(state.activeIndex + 1) })),
+  nextItem: () => {
+    if (get().isSoundEnabled) playTick();
+    set((state) => ({ activeIndex: normalizeIndex(state.activeIndex + 1) }));
+  },
 
-  prevItem: () =>
-    set((state) => ({ activeIndex: normalizeIndex(state.activeIndex - 1) })),
+  prevItem: () => {
+    if (get().isSoundEnabled) playTick();
+    set((state) => ({ activeIndex: normalizeIndex(state.activeIndex - 1) }));
+  },
 
   openQuickView: (product) => set({ selectedProduct: product, cursorMode: 'default' }),
 
   closeQuickView: () => set({ selectedProduct: null }),
 
-  addToBag: (product, size, colorway) =>
+  addToBag: (product, size, colorway) => {
+    if (get().isSoundEnabled) playPop();
     set((state) => {
       const chosenColorway = colorway ?? product.colorways[0];
       const existing = state.bag.find((item) =>
@@ -106,7 +121,8 @@ export const useStore = create<StoreState>((set) => ({
         bag: nextBag,
         bagPulseKey: state.bagPulseKey + 1,
       };
-    }),
+    });
+  },
 
   removeFromBag: (productId, size, colorwayName) =>
     set((state) => ({
@@ -157,6 +173,15 @@ export const useStore = create<StoreState>((set) => ({
     }),
 
   closeCheckout: () => set({ isCheckoutOpen: false }),
+
+  toggleSound: () => {
+    const next = !get().isSoundEnabled;
+    if (next) {
+      unlockAudio();
+      playTick();
+    }
+    set({ isSoundEnabled: next });
+  },
 
   setViewMode: (mode) => set({ viewMode: mode, cursorMode: 'default' }),
 

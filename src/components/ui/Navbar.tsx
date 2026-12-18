@@ -1,5 +1,12 @@
 import React from 'react';
-import { GalleryHorizontalEnd, LayoutGrid, Menu, ShoppingBag } from 'lucide-react';
+import {
+  GalleryHorizontalEnd,
+  LayoutGrid,
+  Menu,
+  ShoppingBag,
+  Volume2,
+  VolumeX,
+} from 'lucide-react';
 import { useStore } from '../../store/useStore';
 import { KapdaLogo } from './KapdaLogo';
 
@@ -7,10 +14,12 @@ export const Navbar: React.FC = () => {
   const bag = useStore((s) => s.bag);
   const bagPulseKey = useStore((s) => s.bagPulseKey);
   const viewMode = useStore((s) => s.viewMode);
+  const isSoundEnabled = useStore((s) => s.isSoundEnabled);
   const setActiveIndex = useStore((s) => s.setActiveIndex);
   const setViewMode = useStore((s) => s.setViewMode);
   const toggleMenu = useStore((s) => s.toggleMenu);
   const toggleBag = useStore((s) => s.toggleBag);
+  const toggleSound = useStore((s) => s.toggleSound);
 
   const bagCount = bag.reduce((sum, item) => sum + item.quantity, 0);
   const isGrid = viewMode === 'grid';
@@ -39,8 +48,8 @@ export const Navbar: React.FC = () => {
           </div>
         </button>
 
-        {/* Right: Carousel ↔ Grid Toggle + MENU trigger + shopping bag icon */}
-        <div className="flex items-center gap-4 sm:gap-6">
+        {/* Right: Carousel/Grid Toggle + SOUND Toggle + MENU trigger + Shopping Bag */}
+        <div className="flex items-center gap-3.5 sm:gap-5">
           <button
             type="button"
             data-testid="view-mode-toggle"
@@ -53,6 +62,26 @@ export const Navbar: React.FC = () => {
               <GalleryHorizontalEnd className="h-3.5 w-3.5 stroke-[1.75]" />
             ) : (
               <LayoutGrid className="h-3.5 w-3.5 stroke-[1.75]" />
+            )}
+          </button>
+
+          <button
+            type="button"
+            data-testid="sound-toggle"
+            onClick={toggleSound}
+            aria-pressed={isSoundEnabled}
+            aria-label={isSoundEnabled ? 'Mute tactile sound' : 'Enable tactile sound'}
+            title={isSoundEnabled ? 'Tactile Sound: On' : 'Tactile Sound: Off'}
+            className={`flex h-8 w-8 items-center justify-center rounded-full border transition-all focus:outline-none cursor-pointer ${
+              isSoundEnabled
+                ? 'border-[#111111] bg-[#111111] text-white'
+                : 'border-neutral-200/90 bg-white/80 text-neutral-500 hover:border-[#111111] hover:text-[#111111]'
+            }`}
+          >
+            {isSoundEnabled ? (
+              <Volume2 className="h-3.5 w-3.5 stroke-[1.75]" />
+            ) : (
+              <VolumeX className="h-3.5 w-3.5 stroke-[1.75]" />
             )}
           </button>
 

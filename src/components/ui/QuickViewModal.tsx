@@ -3,6 +3,7 @@ import { Check, Plus, X } from 'lucide-react';
 import { ColorwayOption, SIZE_GUIDE_DATA } from '../../data/catalog';
 import { useStore } from '../../store/useStore';
 import { formatINR } from '../../utils/formatCurrency';
+import { playPop } from '../../utils/sound';
 import { KapdaLogo } from './KapdaLogo';
 
 type InfoTab = 'none' | 'size-guide' | 'fabric-care';
@@ -10,6 +11,7 @@ type InfoTab = 'none' | 'size-guide' | 'fabric-care';
 export const QuickViewModal: React.FC = () => {
   const product = useStore((s) => s.selectedProduct);
   const bag = useStore((s) => s.bag);
+  const isSoundEnabled = useStore((s) => s.isSoundEnabled);
   const closeQuickView = useStore((s) => s.closeQuickView);
   const addToBag = useStore((s) => s.addToBag);
   const toggleBag = useStore((s) => s.toggleBag);
@@ -177,7 +179,10 @@ export const QuickViewModal: React.FC = () => {
                       aria-checked={isActive}
                       aria-label={`Select colorway ${cw.name}`}
                       title={cw.name}
-                      onClick={() => setSelectedColorway(cw)}
+                      onClick={() => {
+                        if (isSoundEnabled) playPop();
+                        setSelectedColorway(cw);
+                      }}
                       className={`h-6 w-6 rounded-full border border-black/15 transition-all cursor-pointer focus:outline-none ${
                         isActive
                           ? 'ring-2 ring-[#111111] ring-offset-2 scale-105'
@@ -205,7 +210,10 @@ export const QuickViewModal: React.FC = () => {
                       type="button"
                       role="radio"
                       aria-checked={isSelected}
-                      onClick={() => setSelectedSize(size)}
+                      onClick={() => {
+                        if (isSoundEnabled) playPop();
+                        setSelectedSize(size);
+                      }}
                       className={`min-w-[44px] rounded-full border px-4 py-1.5 text-xs font-medium tracking-[0.08em] transition-all cursor-pointer focus:outline-none ${
                         isSelected
                           ? 'border-[#111111] bg-[#111111] text-white'
