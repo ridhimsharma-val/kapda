@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
-import { useFrame } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import { useTexture } from '@react-three/drei';
 import { Product } from '../../data/catalog';
 import {
@@ -104,10 +104,10 @@ export const GarmentMesh: React.FC<GarmentMeshProps> = ({
   const materialRef = useRef<THREE.MeshStandardMaterial>(null);
   const [hovered, setHovered] = useState(false);
 
+  const gl = useThree((s) => s.gl);
   const isOverlayOpen = useStore(selectIsOverlayOpen);
   const setActiveIndex = useStore((s) => s.setActiveIndex);
   const openQuickView = useStore((s) => s.openQuickView);
-  const setCursorMode = useStore((s) => s.setCursorMode);
 
   const texture = useTexture(product.image);
   useMemo(() => {
@@ -126,6 +126,21 @@ export const GarmentMesh: React.FC<GarmentMeshProps> = ({
       geometry.dispose();
     };
   }, [geometry]);
+
+  useEffect(() => {
+    if (isOverlayOpen && hovered) {
+      setHovered(false);
+      gl.domElement.style.cursor = '';
+    }
+  }, [isOverlayOpen, hovered, gl]);
+
+  useEffect(() => {
+    return () => {
+      if (gl.domElement.style.cursor === 'pointer') {
+        gl.domElement.style.cursor = '';
+      }
+    };
+  }, [gl]);
 
   useFrame((state, delta) => {
     const group = groupRef.current;
@@ -193,23 +208,22 @@ export const GarmentMesh: React.FC<GarmentMeshProps> = ({
       <mesh
         geometry={geometry}
         onPointerOver={(e) => {
-          if (isOverlayOpen || !useStore.getState().isStageHovered) return;
+          if (isOverlayOpen) return;
           e.stopPropagation();
           setHovered(true);
-          const currentOffset = wrappedSlotDelta(index, motionRef.current.progress, totalCount);
-          setCursorMode(Math.abs(currentOffset) < 0.45 ? 'view' : 'drag');
+          gl.domElement.style.cursor = 'pointer';
         }}
         onPointerMove={(e) => {
-          if (isOverlayOpen || !useStore.getState().isStageHovered) return;
+          if (isOverlayOpen) return;
           e.stopPropagation();
-          const currentOffset = wrappedSlotDelta(index, motionRef.current.progress, totalCount);
-          setCursorMode(Math.abs(currentOffset) < 0.45 ? 'view' : 'drag');
+          if (!hovered) setHovered(true);
+          if (gl.domElement.style.cursor !== 'pointer') {
+            gl.domElement.style.cursor = 'pointer';
+          }
         }}
         onPointerOut={() => {
           setHovered(false);
-          if (!isOverlayOpen && useStore.getState().isStageHovered) {
-            setCursorMode('drag');
-          }
+          gl.domElement.style.cursor = '';
         }}
         onClick={(e) => {
           if (isOverlayOpen) return;

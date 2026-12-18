@@ -9,7 +9,6 @@ import { QuickViewModal } from './components/ui/QuickViewModal';
 import { BagDrawer } from './components/ui/BagDrawer';
 import { CheckoutModal } from './components/ui/CheckoutModal';
 import { MenuOverlay } from './components/ui/MenuOverlay';
-import { CustomCursor } from './components/ui/CustomCursor';
 import { Preloader } from './components/ui/Preloader';
 import { StudioCanvas } from './components/scene/StudioCanvas';
 
@@ -81,7 +80,6 @@ export function App() {
       <BagDrawer />
       <CheckoutModal />
       <MenuOverlay />
-      <CustomCursor />
       <Preloader />
     </div>
   );

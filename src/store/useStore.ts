@@ -2,7 +2,6 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { CATALOG, ColorwayOption, Product } from '../data/catalog';
 
-export type CursorMode = 'default' | 'drag' | 'view';
 export type ViewMode = 'carousel' | 'grid';
 
 export interface BagItem {
@@ -24,8 +23,6 @@ export interface StoreState {
   viewMode: ViewMode;
   activeCollection: string;
   bagPulseKey: number;
-  cursorMode: CursorMode;
-  isStageHovered: boolean;
 
   setActiveIndex: (index: number) => void;
   nextItem: () => void;
@@ -50,8 +47,6 @@ export interface StoreState {
   closeCheckout: () => void;
   setViewMode: (mode: ViewMode) => void;
   setActiveCollection: (collection: string) => void;
-  setCursorMode: (mode: CursorMode) => void;
-  setStageHovered: (hovered: boolean) => void;
 }
 
 export const selectIsOverlayOpen = (s: StoreState): boolean =>
@@ -109,8 +104,6 @@ export const useStore = create<StoreState>()(
       viewMode: 'carousel',
       activeCollection: 'ALL',
       bagPulseKey: 0,
-      cursorMode: 'default',
-      isStageHovered: false,
 
       setActiveIndex: (index) => set({ activeIndex: normalizeIndex(index) }),
 
@@ -125,8 +118,6 @@ export const useStore = create<StoreState>()(
           selectedProduct: product,
           isBagOpen: false,
           isSavedOpen: false,
-          isStageHovered: false,
-          cursorMode: 'default',
         }),
 
       closeQuickView: () => set({ selectedProduct: null }),
@@ -189,8 +180,6 @@ export const useStore = create<StoreState>()(
             isBagOpen: nextOpen,
             isSavedOpen: false,
             isMenuOpen: nextOpen ? false : state.isMenuOpen,
-            isStageHovered: nextOpen ? false : state.isStageHovered,
-            cursorMode: nextOpen ? 'default' : state.cursorMode,
           };
         }),
 
@@ -201,8 +190,6 @@ export const useStore = create<StoreState>()(
             isSavedOpen: nextOpen,
             isBagOpen: false,
             isMenuOpen: nextOpen ? false : state.isMenuOpen,
-            isStageHovered: nextOpen ? false : state.isStageHovered,
-            cursorMode: nextOpen ? 'default' : state.cursorMode,
           };
         }),
 
@@ -213,8 +200,6 @@ export const useStore = create<StoreState>()(
             isMenuOpen: nextOpen,
             isBagOpen: nextOpen ? false : state.isBagOpen,
             isSavedOpen: nextOpen ? false : state.isSavedOpen,
-            isStageHovered: nextOpen ? false : state.isStageHovered,
-            cursorMode: nextOpen ? 'default' : state.cursorMode,
           };
         }),
 
@@ -224,30 +209,13 @@ export const useStore = create<StoreState>()(
           isSavedOpen: false,
           isMenuOpen: false,
           isCheckoutOpen: true,
-          isStageHovered: false,
-          cursorMode: 'default',
         }),
 
       closeCheckout: () => set({ isCheckoutOpen: false }),
 
-      setViewMode: (mode) =>
-        set({ viewMode: mode, isStageHovered: false, cursorMode: 'default' }),
+      setViewMode: (mode) => set({ viewMode: mode }),
 
       setActiveCollection: (collection) => set({ activeCollection: collection }),
-
-      setCursorMode: (mode) => set({ cursorMode: mode }),
-
-      setStageHovered: (hovered) =>
-        set((state) => {
-          const overlayOpen = selectIsOverlayOpen(state);
-          if (!hovered || overlayOpen) {
-            return { isStageHovered: false, cursorMode: 'default' };
-          }
-          return {
-            isStageHovered: true,
-            cursorMode: state.cursorMode === 'default' ? 'drag' : state.cursorMode,
-          };
-        }),
     }),
     {
       name: 'kapda-storage',
