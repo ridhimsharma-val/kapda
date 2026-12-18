@@ -193,21 +193,23 @@ export const GarmentMesh: React.FC<GarmentMeshProps> = ({
       <mesh
         geometry={geometry}
         onPointerOver={(e) => {
-          if (isOverlayOpen) return;
+          if (isOverlayOpen || !useStore.getState().isStageHovered) return;
           e.stopPropagation();
           setHovered(true);
           const currentOffset = wrappedSlotDelta(index, motionRef.current.progress, totalCount);
           setCursorMode(Math.abs(currentOffset) < 0.45 ? 'view' : 'drag');
         }}
         onPointerMove={(e) => {
-          if (isOverlayOpen) return;
+          if (isOverlayOpen || !useStore.getState().isStageHovered) return;
           e.stopPropagation();
           const currentOffset = wrappedSlotDelta(index, motionRef.current.progress, totalCount);
           setCursorMode(Math.abs(currentOffset) < 0.45 ? 'view' : 'drag');
         }}
         onPointerOut={() => {
           setHovered(false);
-          if (!isOverlayOpen) setCursorMode('drag');
+          if (!isOverlayOpen && useStore.getState().isStageHovered) {
+            setCursorMode('drag');
+          }
         }}
         onClick={(e) => {
           if (isOverlayOpen) return;

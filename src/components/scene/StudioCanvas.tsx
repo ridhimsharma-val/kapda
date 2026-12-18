@@ -39,8 +39,12 @@ export const StudioCanvas: React.FC<StudioCanvasProps> = ({ onProgressShift }) =
   const setActiveIndex = useStore((s) => s.setActiveIndex);
   const nextItem = useStore((s) => s.nextItem);
   const prevItem = useStore((s) => s.prevItem);
+  const cursorMode = useStore((s) => s.cursorMode);
   const setCursorMode = useStore((s) => s.setCursorMode);
+  const setStageHovered = useStore((s) => s.setStageHovered);
   const isOverlayOpen = useStore(selectIsOverlayOpen);
+  const isCustomCursorActive =
+    !isOverlayOpen && (cursorMode === 'drag' || cursorMode === 'view');
 
   const stageRef = useRef<HTMLDivElement>(null);
   const motionRef = useRef<CarouselMotionRef>({ progress: activeIndex });
@@ -68,7 +72,7 @@ export const StudioCanvas: React.FC<StudioCanvasProps> = ({ onProgressShift }) =
   const handlePointerEnterStage = (e: React.PointerEvent<HTMLDivElement>) => {
     if (isOverlayOpen || e.pointerType === 'touch') return;
     if ((e.target as HTMLElement).closest('button')) return;
-    setCursorMode('drag');
+    setStageHovered(true);
   };
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -88,7 +92,15 @@ export const StudioCanvas: React.FC<StudioCanvasProps> = ({ onProgressShift }) =
   };
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!isDraggingRef.current || isOverlayOpen) return;
+    if (isOverlayOpen) return;
+    if (!isDraggingRef.current) {
+      if (e.pointerType !== 'touch' && !(e.target as HTMLElement).closest('button')) {
+        if (!useStore.getState().isStageHovered) {
+          setStageHovered(true);
+        }
+      }
+      return;
+    }
     const ds = dragStateRef.current;
 
     const dxTotal = e.clientX - ds.startX;
@@ -124,8 +136,20 @@ export const StudioCanvas: React.FC<StudioCanvasProps> = ({ onProgressShift }) =
   };
 
   const finishDrag = (e?: React.PointerEvent<HTMLDivElement>, leftStage = false) => {
-    if (leftStage) {
-      setCursorMode('default');
+    const stageRect = stageRef.current?.getBoundingClientRect();
+    const pointerOutsideStage =
+      leftStage ||
+      Boolean(
+        e &&
+          stageRect &&
+          (e.clientX < stageRect.left ||
+            e.clientX > stageRect.right ||
+            e.clientY < stageRect.top ||
+            e.clientY > stageRect.bottom)
+      );
+
+    if (pointerOutsideStage) {
+      setStageHovered(false);
     }
     if (!isDraggingRef.current) return;
     isDraggingRef.current = false;
@@ -168,7 +192,9 @@ export const StudioCanvas: React.FC<StudioCanvasProps> = ({ onProgressShift }) =
       onPointerCancel={(e) => finishDrag(e, true)}
       onPointerLeave={(e) => finishDrag(e, true)}
       data-testid="garment-carousel-stage"
-      className="relative z-10 w-full flex-1 min-h-[300px] sm:min-h-[420px] select-none touch-none md:cursor-none"
+      className={`relative z-10 w-full flex-1 min-h-[300px] sm:min-h-[420px] select-none touch-none ${
+        isCustomCursorActive ? 'md:cursor-none' : ''
+      }`}
     >
       <Canvas
         dpr={[1, 2]}
@@ -214,8 +240,8 @@ export const StudioCanvas: React.FC<StudioCanvasProps> = ({ onProgressShift }) =
       <button
         type="button"
         onClick={prevItem}
-        onMouseEnter={() => setCursorMode('default')}
-        onMouseLeave={() => setCursorMode('drag')}
+        onMouseEnter={() => setStageHovered(false)}
+        onMouseLeave={() => setStageHovered(true)}
         aria-label="Previous piece"
         className="hidden sm:flex absolute left-4 lg:left-10 top-1/2 -translate-y-1/2 z-20 h-10 w-10 items-center justify-center rounded-full border border-neutral-200/80 bg-white/80 text-neutral-700 backdrop-blur-sm transition-all hover:border-neutral-950 hover:text-neutral-950 hover:scale-105 cursor-pointer"
       >
@@ -225,8 +251,8 @@ export const StudioCanvas: React.FC<StudioCanvasProps> = ({ onProgressShift }) =
       <button
         type="button"
         onClick={nextItem}
-        onMouseEnter={() => setCursorMode('default')}
-        onMouseLeave={() => setCursorMode('drag')}
+        onMouseEnter={() => setStageHovered(false)}
+        onMouseLeave={() => setStageHovered(true)}
         aria-label="Next piece"
         className="hidden sm:flex absolute right-4 lg:right-10 top-1/2 -translate-y-1/2 z-20 h-10 w-10 items-center justify-center rounded-full border border-neutral-200/80 bg-white/80 text-neutral-700 backdrop-blur-sm transition-all hover:border-neutral-950 hover:text-neutral-950 hover:scale-105 cursor-pointer"
       >
