@@ -1,16 +1,19 @@
 import React from 'react';
-import { Menu, ShoppingBag } from 'lucide-react';
+import { GalleryHorizontalEnd, LayoutGrid, Menu, ShoppingBag } from 'lucide-react';
 import { useStore } from '../../store/useStore';
 import { KapdaLogo } from './KapdaLogo';
 
 export const Navbar: React.FC = () => {
   const bag = useStore((s) => s.bag);
   const bagPulseKey = useStore((s) => s.bagPulseKey);
+  const viewMode = useStore((s) => s.viewMode);
   const setActiveIndex = useStore((s) => s.setActiveIndex);
+  const setViewMode = useStore((s) => s.setViewMode);
   const toggleMenu = useStore((s) => s.toggleMenu);
   const toggleBag = useStore((s) => s.toggleBag);
 
   const bagCount = bag.reduce((sum, item) => sum + item.quantity, 0);
+  const isGrid = viewMode === 'grid';
 
   return (
     <header className="relative z-30 w-full bg-white/65 backdrop-blur-md border-b border-neutral-900/[0.06] transition-colors duration-700">
@@ -18,7 +21,10 @@ export const Navbar: React.FC = () => {
         {/* Left: Geometric Devanagari क mark + KAPDA wordmark */}
         <button
           type="button"
-          onClick={() => setActiveIndex(0)}
+          onClick={() => {
+            setActiveIndex(0);
+            setViewMode('carousel');
+          }}
           className="text-left focus:outline-none"
           aria-label="Kapda — Return to piece 01"
         >
@@ -33,8 +39,23 @@ export const Navbar: React.FC = () => {
           </div>
         </button>
 
-        {/* Right: MENU trigger + shopping bag icon with small black item-count pill when bag.length > 0 */}
-        <div className="flex items-center gap-5 sm:gap-7">
+        {/* Right: Carousel ↔ Grid Toggle + MENU trigger + shopping bag icon */}
+        <div className="flex items-center gap-4 sm:gap-6">
+          <button
+            type="button"
+            data-testid="view-mode-toggle"
+            onClick={() => setViewMode(isGrid ? 'carousel' : 'grid')}
+            aria-label={isGrid ? 'Switch to 3D carousel view' : 'Switch to grid view'}
+            title={isGrid ? '3D Carousel View' : 'Catalog Grid View'}
+            className="flex h-8 w-8 items-center justify-center rounded-full border border-neutral-200/90 bg-white/80 text-neutral-700 transition-all hover:border-[#111111] hover:text-[#111111] focus:outline-none cursor-pointer"
+          >
+            {isGrid ? (
+              <GalleryHorizontalEnd className="h-3.5 w-3.5 stroke-[1.75]" />
+            ) : (
+              <LayoutGrid className="h-3.5 w-3.5 stroke-[1.75]" />
+            )}
+          </button>
+
           <button
             type="button"
             onClick={() => toggleMenu(true)}

@@ -1,9 +1,24 @@
 export type FitCategory = 'tops' | 'trousers';
 
+export type EditorialSeries =
+  | 'ESSENTIALS DROP'
+  | 'OUTERWEAR LAB'
+  | 'DENIM ARCHIVE'
+  | 'UTILITY SERIES';
+
+export const COLLECTION_FILTERS: Array<{ id: 'ALL' | EditorialSeries; label: string }> = [
+  { id: 'ALL', label: 'ALL PIECES' },
+  { id: 'ESSENTIALS DROP', label: 'ESSENTIALS DROP' },
+  { id: 'OUTERWEAR LAB', label: 'OUTERWEAR LAB' },
+  { id: 'DENIM ARCHIVE', label: 'DENIM ARCHIVE' },
+  { id: 'UTILITY SERIES', label: 'UTILITY SERIES' },
+];
+
 export interface Product {
   id: string;
   name: string;
   collection: string;
+  series: EditorialSeries;
   fitTag: string;
   description: string;
   editorialNote: string;
@@ -56,6 +71,7 @@ export const CATALOG: Product[] = [
     id: '01',
     name: 'Raw Bouclé Crewneck',
     collection: 'KNITWEAR COLLECTION',
+    series: 'ESSENTIALS DROP',
     fitTag: 'RELAXED FIT',
     description:
       '100% organic cotton bouclé spun in small batches. Dropped shoulder with ribbed cuffs.',
@@ -78,6 +94,7 @@ export const CATALOG: Product[] = [
     id: '02',
     name: 'Selvedge Atelier Chore Jacket',
     collection: 'DENIM COLLECTION',
+    series: 'DENIM ARCHIVE',
     fitTag: 'BOXY WORKWEAR FIT',
     description:
       '13.5oz rope-dyed unwashed selvedge denim. Tonal topstitching with matte corozo buttons.',
@@ -100,6 +117,7 @@ export const CATALOG: Product[] = [
     id: '03',
     name: 'Belted Merino Wool Trench',
     collection: 'OUTERWEAR COLLECTION',
+    series: 'OUTERWEAR LAB',
     fitTag: 'TAILORED DRAPE FIT',
     description:
       'Double-faced virgin merino and cashmere twill. Storm flap with detachable waist tie.',
@@ -122,6 +140,7 @@ export const CATALOG: Product[] = [
     id: '04',
     name: 'Handloom Khadi Poplin Shirt',
     collection: 'SHIRTING COLLECTION',
+    series: 'ESSENTIALS DROP',
     fitTag: 'ARCHITECTURAL FIT',
     description:
       '120-count hand-spun Bengal khadi cotton. Crisp architectural pleat with shell buttons.',
@@ -144,6 +163,7 @@ export const CATALOG: Product[] = [
     id: '05',
     name: 'Wide-Leg Pleated Trouser',
     collection: 'TAILORING COLLECTION',
+    series: 'UTILITY SERIES',
     fitTag: 'WIDE PLEATED FIT',
     description:
       'High-twist tropical wool suiting. Deep double front pleats with an elongated drape.',
@@ -166,6 +186,7 @@ export const CATALOG: Product[] = [
     id: '06',
     name: 'Belted Raw Linen Tunic',
     collection: 'LINEN COLLECTION',
+    series: 'UTILITY SERIES',
     fitTag: 'CINCHED TUNIC FIT',
     description:
       'Enzyme-washed mineral-dyed Belgian flax linen. Mandarin collar with self-fabric belt.',
@@ -188,6 +209,7 @@ export const CATALOG: Product[] = [
     id: '07',
     name: 'Heavyweight Loopback Hoodie',
     collection: 'ESSENTIAL JERSEY COLLECTION',
+    series: 'ESSENTIALS DROP',
     fitTag: 'OVERSIZED JERSEY FIT',
     description:
       '480gsm organic French terry jersey. Drawstring-free double hood with ribbed cuffs.',

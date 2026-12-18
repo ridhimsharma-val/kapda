@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { CATALOG, Product } from '../data/catalog';
 
 export type CursorMode = 'default' | 'drag' | 'view';
+export type ViewMode = 'carousel' | 'grid';
 
 export interface BagItem {
   product: Product;
@@ -15,6 +16,8 @@ interface StoreState {
   bag: BagItem[];
   isBagOpen: boolean;
   isMenuOpen: boolean;
+  viewMode: ViewMode;
+  activeCollection: string;
   bagPulseKey: number;
   cursorMode: CursorMode;
 
@@ -29,6 +32,8 @@ interface StoreState {
   clearBag: () => void;
   toggleBag: (open?: boolean) => void;
   toggleMenu: (open?: boolean) => void;
+  setViewMode: (mode: ViewMode) => void;
+  setActiveCollection: (collection: string) => void;
   setCursorMode: (mode: CursorMode) => void;
 }
 
@@ -44,6 +49,8 @@ export const useStore = create<StoreState>((set) => ({
   bag: [],
   isBagOpen: false,
   isMenuOpen: false,
+  viewMode: 'carousel',
+  activeCollection: 'ALL',
   bagPulseKey: 0,
   cursorMode: 'default',
 
@@ -119,6 +126,10 @@ export const useStore = create<StoreState>((set) => ({
         cursorMode: nextOpen ? 'default' : state.cursorMode,
       };
     }),
+
+  setViewMode: (mode) => set({ viewMode: mode, cursorMode: 'default' }),
+
+  setActiveCollection: (collection) => set({ activeCollection: collection }),
 
   setCursorMode: (mode) => set({ cursorMode: mode }),
 }));
